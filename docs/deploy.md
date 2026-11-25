@@ -192,6 +192,10 @@ activity in the repository. If the key is ever changed, change it in both places
 
 ## What "free" costs you
 
+Moving the API and database to the owner's own server, which would end the wait below at no extra
+cost, is decided and planned in [server-move.md](server-move.md): yes, once the backups run and the
+privacy page says where the data would be.
+
 - **The API sleeps** after 15 minutes without a request, and the next one waits about a minute
   while it wakes. Three things soften that:
   - A browser that has never signed in opens at once, as a guest, without asking the API.

@@ -46,7 +46,7 @@ prints. Session cookies aren't marked Secure in development, so signing in works
 
 ```sh
 npm run typecheck   # both tsconfigs; must be clean
-npm test            # 98 tests: rules, logbook model, server API, first visit and guest, signed in
+npm test            # 481 tests: rules, logbook model, server API, first visit and guest, signed in
 ```
 
 The server tests run in Node (`// @vitest-environment node` at the top of the file), each on a
@@ -81,6 +81,12 @@ In PowerShell: `$env:NODE_ENV='production'; $env:DATABASE_URL='memory://'; $env:
 | `DATABASE_URL` | `data/pglite`, but required in production | `postgres://…`, a PGlite folder, or `memory://` |
 | `ALLOWED_ORIGINS` | none | origins allowed to call the API with cookies, comma-separated |
 | `NODE_ENV` | | `production` marks the cookie Secure, so the site must be served over HTTPS |
+| `RESEND_API_KEY` | none | sends the reset, confirmation, feedback, reminder and alert emails; without it they're off |
+| `MAIL_FROM` | `Hours to Go <no-reply@nberkyilmaz.com>` | |
+| `APP_URL` | `http://localhost:5173/`, none in production | the page's address, for the links in emails |
+| `FEEDBACK_TO` | `owner@localhost`, none in production | where feedback and error alerts go |
+| `REMINDERS_KEY` | none | what the daily Reminders workflow must present |
+| `TRUST_PROXY` | none | only behind a proxy of our own, like Caddy on a server: its address. Never on Render, where the limits go by Cloudflare's `CF-Connecting-IP` |
 
 To build the page as it is published: `VITE_BASE=/hours-to-go/ VITE_API=https://hours-to-go-api.nberkyilmaz.com npm run build`.
 In Git Bash, put `MSYS_NO_PATHCONV=1` in front, or Git Bash rewrites `/hours-to-go/` into
