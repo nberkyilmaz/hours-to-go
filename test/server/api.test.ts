@@ -999,3 +999,58 @@ describe('an API on its own subdomain', () => {
     }
   });
 });
+
+describe('behind a proxy of our own', () => {
+  // Caddy on a server, at the address the tests' requests come from. It writes X-Forwarded-For itself.
+  let proxied: FastifyInstance;
+  beforeEach(async () => {
+    sent = [];
+    proxied = await buildApp({
+      database: 'memory://',
+      secureCookies: false,
+      appUrl: APP_URL,
+      trustProxy: '127.0.0.1',
+      sendMail: async (mail) => void sent.push(mail),
+    });
+    app = proxied;
+  });
+  afterEach(() => proxied.close());
+
+  const login = (password: string, headers: Record<string, string>, remoteAddress?: string) =>
+    proxied.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'student@example.com', password }, headers, ...(remoteAddress ? { remoteAddress } : {}) });
+
+  it('counts each network the proxy names on its own', async () => {
+    await signUp();
+    for (let i = 0; i < 10; i++) await login('wrong password', { 'x-forwarded-for': '198.51.100.1' });
+    expect((await login('wrong password', { 'x-forwarded-for': '198.51.100.1' })).statusCode).toBe(429);
+    expect((await login('wrong password', { 'x-forwarded-for': '198.51.100.2' })).statusCode).toBe(401);
+  });
+
+  it('ignores a Cloudflare header the client wrote, since there’s no Cloudflare in front', async () => {
+    await signUp();
+    let last = 0;
+    for (let i = 0; i < 11; i++) last = (await login('wrong password', { 'x-forwarded-for': '198.51.100.1', 'cf-connecting-ip': `203.0.113.${i}` })).statusCode;
+    expect(last).toBe(429);
+  });
+
+  it('believes X-Forwarded-For only from the proxy', async () => {
+    await signUp();
+    let last = 0;
+    for (let i = 0; i < 11; i++) last = (await login('wrong password', { 'x-forwarded-for': `198.51.100.${i}` }, '192.0.2.7')).statusCode;
+    expect(last).toBe(429);
+  });
+
+  it('isn’t switched on by an empty setting', async () => {
+    const onRender = await buildApp({ database: 'memory://', secureCookies: false, trustProxy: [] });
+    try {
+      await onRender.inject({ method: 'POST', url: '/api/auth/signup', payload: { email: 'student@example.com', password: 'correct horse' } });
+      for (let i = 0; i < 10; i++) {
+        await onRender.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'student@example.com', password: 'nope nope' }, headers: { 'cf-connecting-ip': '198.51.100.1' } });
+      }
+      const other = await onRender.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'student@example.com', password: 'nope nope' }, headers: { 'cf-connecting-ip': '198.51.100.2' } });
+      expect(other.statusCode).toBe(401);
+    } finally {
+      await onRender.close();
+    }
+  });
+});

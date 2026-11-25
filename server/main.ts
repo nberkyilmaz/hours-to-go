@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app';
 import { printMail, resend } from './mail';
+import { closeOnSignals } from './shutdown';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const production = process.env.NODE_ENV === 'production';
@@ -41,7 +42,11 @@ const app = await buildApp({
   feedbackTo,
   alertTo: feedbackTo,
   remindersKey: process.env.REMINDERS_KEY,
+  // Only behind a proxy of our own, such as Caddy on a server: its address, or several separated by commas. Never on
+  // Render, where Cloudflare's header is the one to believe. See AppOptions.trustProxy.
+  trustProxy: process.env.TRUST_PROXY?.split(',').map((a) => a.trim()).filter(Boolean),
 });
+closeOnSignals(app, (message) => app.log.info(message));
 
 await app.listen({
   port: Number(process.env.PORT ?? 8787),

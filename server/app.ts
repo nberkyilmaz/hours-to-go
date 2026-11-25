@@ -41,6 +41,13 @@ export interface AppOptions {
   alertTo?: string | undefined;
   /** What the daily run must present to send reminders. Without it, reminders can't be turned on. */
   remindersKey?: string | undefined;
+  /**
+   * The proxy in front of the server, when it's one of our own (Caddy on a server) rather than Render's: its address,
+   * or a list of them. Requests from there are taken to come from the address it puts in X-Forwarded-For, and a
+   * CF-Connecting-IP header is ignored, because without Cloudflare in front it's whatever the client wrote. Unset,
+   * which is right on Render, the limits go by CF-Connecting-IP.
+   */
+  trustProxy?: string | string[] | undefined;
 }
 
 const COOKIE = 'htg_session';
@@ -79,18 +86,22 @@ const bodyOf = (req: FastifyRequest): Record<string, unknown> =>
 /** The language to email this pilot in: the app says which it's showing them. */
 const langOf = (req: FastifyRequest): Lang => (bodyOf(req).lang === 'fr' ? 'fr' : 'en');
 
-/**
- * Who's asking, for the limits. Cloudflare is in front of Render, sets this header itself, and refuses a request that
- * brings its own. X-Forwarded-For starts with whatever the client wrote, so it says nothing. Without the header it's
- * the connection's address: at worst everyone counts as one network, and the limits get tighter.
- */
-function ipOf(req: FastifyRequest): string {
-  const ip = req.headers['cf-connecting-ip'];
-  return typeof ip === 'string' && ip ? ip : req.ip;
-}
 
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
-  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: BODY_LIMIT });
+  const proxies = [opts.trustProxy ?? []].flat().filter(Boolean);
+  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: BODY_LIMIT, trustProxy: proxies.length > 0 ? proxies : false });
+  /**
+   * Who's asking, for the limits. On Render, Cloudflare is in front, sets CF-Connecting-IP itself, and refuses a
+   * request that brings its own. X-Forwarded-For starts with whatever the client wrote, so there it says nothing.
+   * Behind a proxy of our own it's the other way round: Fastify takes the address that proxy wrote, from that proxy
+   * only, and CF-Connecting-IP is the client's to invent. Without either it's the connection's address: at worst
+   * everyone counts as one network, and the limits get tighter.
+   */
+  const ipOf = (req: FastifyRequest): string => {
+    if (proxies.length > 0) return req.ip;
+    const ip = req.headers['cf-connecting-ip'];
+    return typeof ip === 'string' && ip ? ip : req.ip;
+  };
   // Logged, not alerted: Neon closes idle connections as a matter of course, and the pool reconnects.
   const store = await Store.open(opts.database, (err) => app.log.error(err, 'database connection dropped'));
   const throttle = new Throttle(10, 15 * 60_000);

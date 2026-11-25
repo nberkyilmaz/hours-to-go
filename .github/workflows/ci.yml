@@ -71,3 +71,14 @@ jobs:
           done
           docker logs api
           exit 1
+
+      - name: Stop it, and check it closes instead of being killed
+        # The server is the container's first process, which gets no default SIGTERM handler: without its own, a stop
+        # waits out the timeout and kills it mid-request.
+        run: |
+          start=$(date +%s)
+          docker stop -t 20 api
+          took=$(( $(date +%s) - start ))
+          echo "stopped in ${took}s"
+          docker logs api 2>&1 | grep -q 'SIGTERM: closing' || { echo "::error::The server didn't close on SIGTERM"; docker logs api; exit 1; }
+          [ "$took" -lt 10 ] || { echo "::error::Stopping took ${took}s"; exit 1; }
