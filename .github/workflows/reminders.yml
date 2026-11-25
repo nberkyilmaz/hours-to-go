@@ -1,6 +1,6 @@
 # Every day: wake the server, which sleeps on the free plan, and have it send the reminder emails
 # pilots have asked for (D53). It does nothing until the REMINDERS_KEY secret is set. A failed run
-# emails the repository's owner.
+# emails the repository's owner, and so does a run where any reminder couldn't be sent.
 
 name: Reminders
 
@@ -29,4 +29,10 @@ jobs:
             exit 0
           fi
           curl -fsS --retry 8 --retry-delay 20 --retry-all-errors --max-time 120 "$API/api/health" > /dev/null
-          curl -fsS --max-time 240 -X POST -H "authorization: Bearer $KEY" "$API/api/reminders/run"
+          result=$(curl -fsS --max-time 240 -X POST -H "authorization: Bearer $KEY" "$API/api/reminders/run")
+          echo "$result"
+          failed=$(jq -r '.failed' <<<"$result")
+          if [ "$failed" != 0 ]; then
+            echo "::error::$failed reminder emails couldn't be sent. The server's log, and the error alert it emailed, say why."
+            exit 1
+          fi
