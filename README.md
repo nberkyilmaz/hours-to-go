@@ -226,3 +226,7 @@ on every push.
 
 - A native app-store app. The web app installs to the home screen instead.
 - Instructor accounts, and an instructor seeing logbook lines or signing them off (D56).
+
+## Code licence
+
+[MIT](LICENSE).
