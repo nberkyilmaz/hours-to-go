@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Nightly, from /etc/cron.d/hours-to-go: a copy of the database, kept off the server in the private
+# repository nberkyilmaz/hours-to-go-backups, as the branch copy/YYYY-MM-DD.
+#
+#   1. pg_dump, custom format, from the database container.
+#   2. The copy is restored into a scratch database beside the live one, and the rows in every table
+#      are counted. A copy that won't restore stops here, and nothing is pushed.
+#   3. The copy and a MANIFEST (checksum, row counts) are pushed with a deploy key that can write to
+#      that one repository and nothing else. A workflow there restores the newest copy again every
+#      day, deletes copies older than 90 days, and fails (GitHub emails the owner) if the newest one
+#      is missing or wrong.
+#
+# Seven days are also kept on the server, in /var/backups/hours-to-go. A failure is pushed to the
+# phone (server-notify) and written to the log.
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+[ -e /var/lib/hours-to-go/live ] || exit 0
+
+remote=git@github-hours-to-go-backups:nberkyilmaz/hours-to-go-backups.git
+dir=/var/backups/hours-to-go
+log=/var/log/hours-to-go-backup.log
+compose=(docker compose -f /opt/hours-to-go/src/deploy/server/compose.yml)
+db() { "${compose[@]}" exec -T db "$@"; }
+day=$(date -u +%F)
+work=$(mktemp -d)
+
+exec >>"$log" 2>&1
+say() { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
+step=starting
+finish() {
+  status=$?
+  rm -rf "$work"
+  db dropdb -U hourstogo --if-exists restore_check >/dev/null 2>&1 || true
+  if [ "$status" -ne 0 ]; then
+    say "FAILED while $step"
+    server-notify "Backup failed" "Hours to Go's nightly copy failed while $step. See $log on the server." 4 warning || true
+  fi
+}
+trap finish EXIT
+
+say "copy of $day"
+dump=$dir/hours-to-go-$day.dump
+
+step="dumping the database"
+(umask 077 && db pg_dump -U hourstogo -d hourstogo --format=custom --no-owner --no-privileges >"$dump.part")
+mv "$dump.part" "$dump"
+
+step="restoring the copy into a scratch database"
+db dropdb -U hourstogo --if-exists restore_check
+db createdb -U hourstogo restore_check
+db pg_restore -U hourstogo -d restore_check --no-owner --exit-on-error <"$dump"
+
+step="counting the restored rows"
+# Exact counts of every table, as "rows <table> <count>" lines.
+rows=$(db psql -U hourstogo -d restore_check -At -F ' ' -c "
+  select 'rows', table_name,
+         (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', table_name), false, true, '')))[1]::text
+  from information_schema.tables
+  where table_schema = 'public' and table_type = 'BASE TABLE'
+  order by table_name")
+[ -n "$rows" ] || { step="counting the restored rows (no tables came back)"; exit 1; }
+
+step="writing the manifest"
+cp "$dump" "$work/hours-to-go.dump"
+{
+  echo "made $(date -u +%FT%TZ)"
+  echo "app $(git -C /opt/hours-to-go/src rev-parse --short HEAD)"
+  echo "postgres $(db postgres --version | awk '{print $3}')"
+  echo "bytes $(stat -c %s "$dump")"
+  echo "sha256 $(sha256sum "$dump" | cut -d' ' -f1)"
+  echo "$rows"
+} >"$work/MANIFEST"
+
+step="pushing the copy to GitHub"
+git -C "$work" init -q -b "copy/$day"
+git -C "$work" add hours-to-go.dump MANIFEST
+git -C "$work" -c user.name="Hours to Go server" -c user.email="backup@hours-to-go.invalid" commit -q -m "Copy of $day"
+git -C "$work" remote add origin "$remote"
+# Forced, so running it twice in a day replaces that day's copy.
+git -C "$work" push -q --force origin "copy/$day"
+
+find "$dir" -name 'hours-to-go-*.dump' -mtime +6 -delete
+touch /var/lib/hours-to-go/last-backup-ok
+say "ok: $(stat -c %s "$dump") bytes, $(grep -c '^rows ' "$work/MANIFEST") tables, pushed as copy/$day"

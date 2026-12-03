@@ -1,0 +1,10 @@
+# Hours to Go on this server. Times are the server's own (Toronto).
+# Both do nothing until /var/lib/hours-to-go/live exists (hours-to-go-live makes it).
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Is it answering, through Caddy, with a good certificate? Pushes to the phone when it isn't.
+2-59/5 * * * * root /usr/local/sbin/hours-to-go-check
+
+# The nightly copy of the database, kept off the server.
+41 3 * * * root /usr/local/sbin/hours-to-go-backup

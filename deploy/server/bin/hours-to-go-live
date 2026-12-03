@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Run once, as root, when the database has been moved here and the DNS record points at this server.
+# Turns on the site in Caddy, the five-minute check and the nightly copy, and waits for HTTPS.
+set -euo pipefail
+name=hours-to-go-api.nberkyilmaz.com
+me=$(ip -4 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -n 1)
+dns=$(dig +short +time=5 +tries=2 A "$name" @1.1.1.1 | tail -n 1)
+[ "$dns" = "$me" ] || { echo "$name points at ${dns:-nothing}, not here ($me). Change the DNS record first."; exit 1; }
+
+touch /var/lib/hours-to-go/live
+bash /opt/hours-to-go/src/deploy/server/install.sh
+for _ in $(seq 1 30); do
+  if curl -sf -m 10 --resolve "$name:443:127.0.0.1" "https://$name/api/health"; then
+    echo
+    echo "https://$name is live."
+    exit 0
+  fi
+  sleep 5
+done
+echo "No answer over HTTPS yet: docker logs --tail 50 caddy"
+exit 1

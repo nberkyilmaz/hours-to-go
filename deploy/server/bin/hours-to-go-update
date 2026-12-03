@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Brings the API up to date with main, rebuilt from source. Run as root:  hours-to-go-update
+# A branch can be named instead, to try it before it's merged:  hours-to-go-update server-move
+#
+# The image it replaces is kept as hours-to-go-api:previous. To go back:
+#   docker tag hours-to-go-api:previous hours-to-go-api:latest
+#   docker compose -f /opt/hours-to-go/src/deploy/server/compose.yml up -d api
+set -euo pipefail
+branch=${1:-main}
+src=/opt/hours-to-go/src
+compose=(docker compose -f "$src/deploy/server/compose.yml")
+
+git -C "$src" fetch -q origin "$branch"
+git -C "$src" reset -q --hard FETCH_HEAD # deploy-only checkout; nothing is edited here
+echo "$branch is $(git -C "$src" log -1 --format='%h %s')"
+
+bash "$src/deploy/server/install.sh"
+
+if docker image inspect hours-to-go-api:latest >/dev/null 2>&1; then
+  docker tag hours-to-go-api:latest hours-to-go-api:previous
+fi
+nice -n 10 "${compose[@]}" build -q --pull api
+"${compose[@]}" pull -q db
+"${compose[@]}" up -d
+
+echo "waiting for the API to say it's healthy..."
+for _ in $(seq 1 36); do
+  if curl -sf -m 5 http://127.0.0.1:8787/api/health; then
+    echo
+    exit 0
+  fi
+  sleep 5
+done
+echo "The API didn't come up healthy in three minutes. Its log:"
+"${compose[@]}" logs --tail 40 api
+exit 1
