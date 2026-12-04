@@ -164,8 +164,8 @@ npm run dev:web     # app on http://localhost:5173, /api is proxied to the API
 To try it on your phone on the same Wi-Fi, run `npm run dev:web -- --host` and open the
 "Network" address it prints.
 
-The published site is in two parts: the page on GitHub Pages and the API on Render, with
-accounts and logbooks in Neon Postgres ([docs/deploy.md](docs/deploy.md)). On a machine you
+The published site is in two parts: the page on GitHub Pages, and the API with its Postgres in
+Docker on a small server ([deploy/server](deploy/server/README.md)). On a machine you
 control, one process can serve both:
 
 ```sh
@@ -224,7 +224,7 @@ on every push.
 - `scripts/standard.ts`: every night, compares the sections of Standard 421 the app cites with Transport
   Canada's page, and opens an issue if one has changed (D42). `npm run standard:check` does it by hand.
 - `server/`: Fastify API, scrypt password hashes, HttpOnly session cookies (90 days from the last
-  visit), Postgres (Neon in production, PGlite on a laptop and in tests).
+  visit), Postgres (PGlite on a laptop and in tests).
 
 ## Not done yet
 

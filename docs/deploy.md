@@ -1,20 +1,24 @@
 # Putting it live
 
 The page goes at **<https://nberkyilmaz.com/hours-to-go/>**, beside the owner's other projects on
-the same domain. Three pieces, each where it fits best, all on free plans:
+the same domain. Three pieces, each where it fits best.
+
+**Since 2026-12-03 the API and its database run on the owner's server**, set up, updated and backed up
+as [`deploy/server/README.md`](../deploy/server/README.md) says. Render and Neon (steps 1 to 3 here, and
+wherever else they're named) are the other way to run them, on free plans that sleep.
 
 | Piece | Where | Address | Monthly | Yearly |
 | --- | --- | --- | --- | --- |
 | The page | GitHub Pages | `https://nberkyilmaz.com/hours-to-go/` | free | — |
-| The API | Render, Docker web service | `https://hours-to-go-api.nberkyilmaz.com` | free (sleeps), or $7 to stay awake | — |
-| Accounts and logbooks | Neon Postgres | — | free | — |
+| The API | Docker on the owner's server | `https://hours-to-go-api.nberkyilmaz.com` | nothing extra: the server is shared | — |
+| Accounts and logbooks | Postgres 18, on the same server | — | nothing extra | — |
 | Password-reset emails | Resend | from `no-reply@nberkyilmaz.com` | free (3,000 a month, 100 a day) | — |
 | The domain | Cloudflare | `nberkyilmaz.com` | — | already paid for the portfolio; nothing extra for this project |
 
 ## Why it is split this way
 
 - **GitHub Pages serves files only**, so the page can live at a path on the domain but the API
-  can't. The API runs on Render and the page calls it.
+  can't. The API runs on the server and the page calls it.
 - **The API must be on a `nberkyilmaz.com` subdomain**, not its `onrender.com` address. The session
   cookie comes from the API. A cookie from `hours-to-go-api.nberkyilmaz.com` belongs to the same
   site as the page and is kept; one from `onrender.com` is a third-party cookie and browsers drop
@@ -144,7 +148,7 @@ If the page says **"Can't reach the server"**, it's usually one of these:
 - The page isn't on `nberkyilmaz.com` yet (step 4). At `nberkyilmaz.github.io/hours-to-go/` the
   API refuses it, by design.
 - `API_URL` has a typo or a trailing slash. Fix it and run the Pages workflow again.
-- The API is down: check `/api/health` and the Render logs.
+- The API is down: check `/api/health` and the API's log (`deploy/server/README.md`).
 
 ### 8. Backups: a private repository
 
@@ -192,9 +196,8 @@ activity in the repository. If the key is ever changed, change it in both places
 
 ## What "free" costs you
 
-Moving the API and database to the owner's own server, which would end the wait below at no extra
-cost, is decided and planned in [server-move.md](server-move.md): yes, once the backups run and the
-privacy page says where the data would be.
+This was the cost on Render and Neon, until the move on 2026-12-03 ([server-move.md](server-move.md)).
+On the server the API doesn't sleep.
 
 - **The API sleeps** after 15 minutes without a request, and the next one waits about a minute
   while it wakes. Three things soften that:

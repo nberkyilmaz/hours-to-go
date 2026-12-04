@@ -10,7 +10,7 @@ is, what went wrong along the way, and what is still open.
 | [architecture.md](architecture.md) | File map, data model, how a logbook line becomes requirement progress, the API, storage, and the screens. |
 | [transport-canada-rules.md](transport-canada-rules.md) | The Standard 421 requirements as read from the source, paragraph by paragraph, and every place the text needed interpreting. |
 | [runbook.md](runbook.md) | Running, testing, building, checking the UI in a real browser, and the problems you will hit on this Windows machine. |
-| [deploy.md](deploy.md) | Putting it live at nberkyilmaz.com/hours-to-go: GitHub Pages, Render, Neon, the domain, step by step, and what each free plan costs in other ways. |
+| [deploy.md](deploy.md) | Putting it live at nberkyilmaz.com/hours-to-go: GitHub Pages, the domain and the emails, step by step, and Render and Neon as the other way to run the API. |
 | [ux-audit.md](ux-audit.md) | An independent audit of the experience: measurements, 25 findings ranked by harm, and the order to fix them. |
 | [roadmap.md](roadmap.md) | The plan to going public, step by step; what waits until it has users; questions for the flight school; known limits. |
 
@@ -40,8 +40,9 @@ is, what went wrong along the way, and what is still open.
   secret ([deploy.md](deploy.md), step 8).
 - `npm run typecheck` is clean and `npm test` passes 472 tests in 29 files, and `npm audit` finds nothing.
 - Source at <https://github.com/nberkyilmaz/hours-to-go> (public, branch `main`).
-- Live at <https://nberkyilmaz.com/hours-to-go/> (page on GitHub Pages, API on Render at
-  `hours-to-go-api.nberkyilmaz.com`, Postgres on Neon).
+- Live at <https://nberkyilmaz.com/hours-to-go/> (page on GitHub Pages, API at
+  `hours-to-go-api.nberkyilmaz.com`, with Postgres 18, on the owner's server since 2026-12-03:
+  [deploy/server](../deploy/server/README.md)).
 - The plan to going public, agreed with the owner on 2026-10-29, is [roadmap.md](roadmap.md): the
   rest of the gaps, then every feature on the list, then a small test, then advertising. Nothing
   that costs money until it has users (D32).
