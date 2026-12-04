@@ -99,6 +99,8 @@ describe('on the screen', () => {
 
   it('fills in the time on landing, and stops once the flight is saved', async () => {
     running(72);
+    // The day the flight started, which is yesterday when this runs just after midnight.
+    const started = today(new Date(clockStart()!));
     render(<App />);
     fireEvent.click(within(await bar()).getByRole('button', { name: 'Landed' }));
     const dialog = await screen.findByRole('dialog');
@@ -107,7 +109,7 @@ describe('on the screen', () => {
     fireEvent.click(within(dialog).getByLabelText('Dual, with an instructor'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(loadGuestLogbook().entries).toHaveLength(1));
-    expect(loadGuestLogbook().entries[0]).toMatchObject({ seDayDual: 72, date: today() });
+    expect(loadGuestLogbook().entries[0]).toMatchObject({ seDayDual: 72, date: started });
     await waitFor(() => expect(screen.queryByRole('timer')).toBeNull());
     expect(clockStart()).toBeNull();
   });
