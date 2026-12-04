@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
 import type { Profile } from '../../src/model/profile';
 import { emptyLogbook, loadGuestLogbook, rememberWelcomed, saveGuestLogbook } from '../../src/model/store';
-import { currencyOf, type CurrencyItem } from '../../src/rules/currency';
+import { currencyOf, lastFlight, type CurrencyItem } from '../../src/rules/currency';
 import { line, profile, totals } from './fixtures';
 
 const TODAY = '2026-11-08';
@@ -130,6 +130,34 @@ describe('currency', () => {
     expect(item(items([]), 'five-years')).toMatchObject({ current: false, note: 'No flight in your log yet' });
   });
 
+  describe('back after more than 5 years', () => {
+    const away = [flight('2021-01-01', 1)];
+    const reviewed = (date: string) => licensed({ held: { ppl: { date: '2010-01-01' } }, milestones: { 'flight-review': { date } } });
+
+    it('asks for a flight review and the written exam, and says when the 5 years ran out', () => {
+      expect(item(items(away), 'five-years')).toMatchObject({ current: false, cite: '401.05(1)', until: '2026-01-01', dateKey: 'flight-review', note: expect.stringContaining('whichever came first') });
+    });
+
+    it('holds for 12 months from the earlier of the two, and counts as recurrent training', () => {
+      const list = items(away, reviewed('2025-11-08'));
+      expect(item(list, 'five-years')).toMatchObject({ current: true, until: '2026-11-08', note: null });
+      expect(item(list, 'recurrent')).toMatchObject({ current: true, until: '2027-11-08', from: 'Counted from your flight review, November 8, 2025.' });
+      expect(item(items(away, reviewed('2025-11-07')), 'five-years')).toMatchObject({ current: false, until: '2026-11-07' });
+    });
+
+    it('goes back to the 5 years with the first flight as PIC', () => {
+      expect(item(items([flight('2026-10-01', 1), ...away], reviewed('2025-10-01')), 'five-years')).toMatchObject({ current: true, until: '2031-10-01', cite: '401.05(1)(a)' });
+    });
+  });
+
+  it('knows the day of the last flight, with an instructor or in paper totals too', () => {
+    expect(lastFlight([], TODAY)).toBeNull();
+    expect(lastFlight([flight('2026-10-01', 1), line('2026-10-09', { seDayDual: 1 })], TODAY)).toBe('2026-10-09');
+    expect(lastFlight([totals('2026-09-12', { seDayPic: 10 }, { solo: 'all' })], TODAY)).toBe('2026-09-12');
+    // A simulator isn't a flight, and neither is one that's still to come.
+    expect(lastFlight([flight('2026-10-01', 1), line('2026-10-20', { ftd: 1 }), flight('2026-12-01', 1)], TODAY)).toBe('2026-10-01');
+  });
+
   describe('recurrent training', () => {
     it('holds for 24 months, and a licence issued counts', () => {
       expect(item(items([]), 'recurrent')).toMatchObject({ current: true, until: '2028-01-15', from: 'Counted from your PPL, issued January 15, 2026.' });
@@ -200,6 +228,23 @@ describe('the card', () => {
     expect(card.textContent).toContain('to sort out');
     fireEvent.change(within(card).getAllByLabelText('Last done')[0]!, { target: { value: '2026-09-01' } });
     expect(loadGuestLogbook().profile.milestones['recurrent-training']).toEqual({ date: '2026-09-01' });
+  });
+
+  it('says how long ago the last flight was', async () => {
+    const ago = new Date(Date.now() - 12 * 86_400_000).toLocaleDateString('en-CA');
+    seed({ held: { ppl: { date: '2025-01-15' } } }, [line(ago, { seDayPic: 1 })]);
+    render(<App />);
+    const card = (await screen.findByText('Current to fly')).closest('details') as HTMLDetailsElement;
+    expect(card.querySelector('summary')!.textContent).toContain('last flew 12 days ago');
+  });
+
+  it('takes the date of a flight review from a pilot back after years', async () => {
+    seed({ held: { ppl: { date: '2010-01-15' } } }, [line('2015-06-01', { seDayPic: 1 })]);
+    render(<App />);
+    const card = (await screen.findByText('Current to fly')).closest('details') as HTMLDetailsElement;
+    expect(card.querySelector('summary')!.textContent).toContain('last flew June 1, 2015');
+    fireEvent.change(within(card).getByLabelText('The earlier of the two'), { target: { value: '2026-10-01' } });
+    expect(loadGuestLogbook().profile.milestones['flight-review']).toEqual({ date: '2026-10-01' });
   });
 
   it('opens on paper totals alone, and takes the last lines of the paper logbook', async () => {

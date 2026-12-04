@@ -2,10 +2,18 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { dateText, today, type Entry } from '../model/entry';
 import type { Profile, RecentLandings } from '../model/profile';
 import { MAX_LANDING_LINES } from '../model/store';
-import { currencyOf, lastTotals } from '../rules/currency';
+import { currencyOf, lastFlight, lastTotals } from '../rules/currency';
 import { MedicalFields } from './Medical';
 import { CheckIcon } from './icons';
 import { t } from '../i18n';
+
+/** "Last flew 12 days ago", which is what a licensed pilot asks their logbook. */
+function sinceText(last: string, now: string): string {
+  const days = Math.round((Date.parse(now) - Date.parse(last)) / 86_400_000);
+  if (days === 0) return t('last flew today');
+  if (days === 1) return t('last flew yesterday');
+  return days < 60 ? t('last flew {n} days ago', { n: days }) : t('last flew {date}', { date: dateText(last) });
+}
 
 type UpdateProfile = (fn: (p: Profile) => Profile) => unknown;
 
@@ -32,6 +40,7 @@ export function CurrencyCard({ entries, profile, updateProfile }: Props) {
   }, [open, entries.length]);
   if (!items) return null;
   const upTo = lastTotals(entries);
+  const last = lastFlight(entries, today());
   const landingsShort = items.some((i) => i.landings && !i.current);
   const multiToo = profile.held.multi !== undefined || items.some((i) => i.id.endsWith('-multi'));
   const setDate = (key: string, date: string) =>
@@ -47,6 +56,7 @@ export function CurrencyCard({ entries, profile, updateProfile }: Props) {
       <summary>
         {t('Current to fly')}
         <span className={open > 0 ? 'warn-text' : 'muted'}>{open > 0 ? ` · ${t('{n} to sort out', { n: open })}` : t(' · all good')}</span>
+        {last && <span className="muted">{` · ${sinceText(last, today())}`}</span>}
       </summary>
       <ul className="currency-list">
         {items.map((i) => {
@@ -67,7 +77,7 @@ export function CurrencyCard({ entries, profile, updateProfile }: Props) {
                 {i.from && <p className="note muted">{i.from}</p>}
                 {i.dateKey && (
                   <label className="inline-field">
-                    <span>{t('Last done')}</span>
+                    <span>{i.dateLabel ?? t('Last done')}</span>
                     <input type="date" max={today()} value={profile.milestones[i.dateKey]?.date ?? ''} onChange={(e) => setDate(i.dateKey!, e.target.value)} />
                   </label>
                 )}

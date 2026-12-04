@@ -19,6 +19,8 @@ export interface CurrencyItem {
   note: string | null;
   /** A milestone date the pilot enters here, when the log can't show it. */
   dateKey?: string;
+  /** What that date is of, when it isn't when the thing was last done. */
+  dateLabel?: string;
   /** Where the date it counts from came from, when it wasn't entered here: "Counted from your PPL flight test, …". */
   from?: string | null;
   /** Counts takeoffs and landings, which the pilot can add from the paper log (D70). */
@@ -31,6 +33,7 @@ const LANDINGS = 5;
 const APPROACHES = 6;
 export const RECURRENT_KEY = 'recurrent-training';
 export const IFR_CHECK_KEY = 'ifr-check';
+export const REVIEW_KEY = 'flight-review';
 
 const latest = (dates: readonly (string | undefined)[]) => dates.filter((d): d is string => !!d).sort().at(-1) ?? null;
 
@@ -95,6 +98,8 @@ function recurrentFrom(profile: Profile): { date: string | null; from: string | 
       .filter(([, h]) => h?.date)
       .map(([id, h]) => ({ date: h!.date, from: t('Counted from your {goal}, issued {date}.', { goal: name(id), date: dateText(h!.date) }) })),
   ];
+  const review = profile.milestones[REVIEW_KEY]?.date;
+  if (review) sources.push({ date: review, from: t('Counted from your flight review, {date}.', { date: dateText(review) }) });
   const entered = profile.milestones[RECURRENT_KEY]?.date;
   if (entered) sources.push({ date: entered, from: null });
   const newest = sources.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.from === null ? -1 : 1))[0];
@@ -120,6 +125,9 @@ function medicalItems(profile: Profile, today: string): CurrencyItem[] {
   return items;
 }
 
+/** The day of the last flight in the log. Paper totals carry the date of the last flight in them. */
+export const lastFlight = (entries: readonly Entry[], today: string) => latest(entries.filter((e) => e.date <= today && derive(e).total > 0).map((e) => e.date));
+
 /** Null unless the pilot holds a licence: until then, currency isn't the question. */
 export function currencyOf(entries: readonly Entry[], profile: Profile, today: string): CurrencyItem[] | null {
   if (!PILOT_LICENCE.some((id) => profile.held[id] !== undefined)) return null;
@@ -129,14 +137,31 @@ export function currencyOf(entries: readonly Entry[], profile: Profile, today: s
   // Paper totals carry the date of their last flight, so they can show this much.
   const lastFlown = latest(entries.filter((e) => e.date <= today && derive(e).pic + derive(e).copilot > 0).map((e) => e.date));
   const fiveYears = lastFlown ? addMonths(lastFlown, 60) : null;
-  items.push({
-    id: 'five-years',
-    label: t('Flown as pilot-in-command or co-pilot in the last 5 years'),
-    cite: '401.05(1)(a)',
-    current: fiveYears !== null && today <= fiveYears,
-    until: fiveYears,
-    note: lastFlown ? null : t('No flight in your log yet'),
-  });
+  const flown = fiveYears !== null && today <= fiveYears;
+  if (flown || entries.length === 0) {
+    items.push({
+      id: 'five-years',
+      label: t('Flown as pilot-in-command or co-pilot in the last 5 years'),
+      cite: '401.05(1)(a)',
+      current: flown,
+      until: fiveYears,
+      note: lastFlown ? null : t('No flight in your log yet'),
+    });
+  } else {
+    // Back after more than 5 years: a flight review and the written exam, both within the last 12 months (D71).
+    const review = profile.milestones[REVIEW_KEY]?.date || null;
+    const reviewUntil = review ? addMonths(review, 12) : null;
+    items.push({
+      id: 'five-years',
+      label: t('Flown in the last 5 years, or a flight review and the written exam in the last 12 months'),
+      cite: '401.05(1)',
+      current: reviewUntil !== null && today <= reviewUntil,
+      until: reviewUntil ?? fiveYears,
+      note: reviewUntil !== null ? null : t('With an instructor, who signs your log, and the exam for your licence. Enter the date of whichever came first.'),
+      dateKey: REVIEW_KEY,
+      dateLabel: t('The earlier of the two'),
+    });
+  }
 
   items.push(...medicalItems(profile, today));
 

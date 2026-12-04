@@ -128,6 +128,15 @@ const RAW: Record<string, string> = {
   'Until {date}': 'Jusqu’au {date}',
   'Ran out on {date}': 'Échéance dépassée le {date}',
   'Last done': 'Dernière fois',
+  'Flown in the last 5 years, or a flight review and the written exam in the last 12 months': 'Vol au cours des 5 dernières années, ou révision en vol et examen écrit au cours des 12 derniers mois',
+  'With an instructor, who signs your log, and the exam for your licence. Enter the date of whichever came first.': 'Avec un instructeur, qui signe votre carnet, et l’examen de votre licence. Entrez la date de ce qui a été fait en premier.',
+  'The earlier of the two': 'La première des deux dates',
+  'Counted from your flight review, {date}.': 'Compté à partir de votre révision en vol, le {date}.',
+  'last flew today': 'dernier vol aujourd’hui',
+  'last flew yesterday': 'dernier vol hier',
+  'last flew {n} days ago': 'dernier vol il y a {n} jours',
+  'last flew {date}': 'dernier vol le {date}',
+  'What’s left': 'Ce qui reste',
   'Counts flights logged one by one, in an aircraft: paper totals can’t show dates, and a simulator only counts at Level B, C or D, which the log can’t tell. A flight review, a Transport Canada seminar and the self-paced study program all count as recurrent training (421.05(2)).': 'Compte les vols inscrits un par un, à bord d’un aéronef : les totaux papier n’indiquent pas de dates, et un simulateur ne compte qu’au niveau B, C ou D, ce que le carnet ne précise pas. Une révision en vol, un séminaire de Transports Canada et le programme de formation selon un rythme personnel comptent tous comme formation périodique (421.05(2)).',
 
   // ---- What the rules say back ----

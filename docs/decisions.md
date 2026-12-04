@@ -833,7 +833,7 @@ anyone who has asked their device for less.
 ### D52. Current to fly, for licensed pilots
 From CAR 401.05, read directly. A card at the top of Progress once a licence is held, folded while everything
 is current and open when something isn't:
-- flown as pilot-in-command or co-pilot in the last 5 years (401.05(1)(a));
+- flown as pilot-in-command or co-pilot in the last 5 years (401.05(1)(a)), or a flight review since (D71);
 - recurrent training in the last 24 months (401.05(2)(a)). A licence or rating issued counts (421.05(2)(f)), so
   it starts from those dates, and the pilot can enter a later one;
 - passengers by day and at night, 5 takeoffs and landings in 6 months, in the same class of aeroplane, so
@@ -843,8 +843,7 @@ is current and open when something isn't:
   the roadmap had said it did.
 
 It counts only flights logged one by one in an aircraft, and it says so: paper totals can't show when a landing
-was, and a simulator counts only at Level B, C or D, which the log's one column can't tell. Not covered: the
-12-month flight review that can stand in for the 5 years (401.05(1)(b)), and helicopters.
+was, and a simulator counts only at Level B, C or D, which the log's one column can't tell. Not covered: helicopters.
 
 401.05(3.1) reads "following the first day of the seventh month after the completion of a test or check ... and
 within six months before the flight". Taken as a limit on when the approaches were flown, nobody could fly IFR
@@ -1121,6 +1120,23 @@ things wrong and the app hard to find their way around.
   the next in the standard's order, the night rating, when most PPL holders are after the CPL. Signed in, the Profile tab
   starts with the licences and the medical, which are what change; a guest still sees the form to make a profile first.
   A date box beside its label is only as wide as a date.
+
+### D71. Back after years away, and a shorter way down a phone
+What was left from the owner's own logbook (D70) and small enough to do together.
+
+- **The 12-month flight review (401.05(1)(b)).** A pilot who hasn't flown as PIC or co-pilot in 5 years can fly again
+  after a flight review with an instructor, who signs their log, and the written exam for their licence, all within the
+  last 12 months. The row asks for it only once the 5 years have run out, since it means nothing to anyone else. It takes
+  one date, the earlier of the review and the exam, because that's the one that runs out. The same date counts as
+  recurrent training, where a flight review already counted. Read from the Justice Laws text, current to 2026-11-12.
+- **How long since the last flight**, on the Current to fly line, open or folded: "last flew 12 days ago", and the date
+  past two months. Flights with an instructor count, a simulator doesn't, and paper totals carry the date of the last
+  flight in them.
+- **See what's left**, under the ring on a phone. For a CPL from paper totals the list began about 2,800 px down. One
+  link, and focus goes with it. Two tabs inside the goal would have hidden the plan from anyone who didn't find them.
+- **Room under the last line for the + button**, so at the end of a page it covers nothing.
+- **A test reads every sentence the app says and looks for its French.** A missing one shows in English, which nobody
+  working in English would see. None were missing.
 
 ## Process
 

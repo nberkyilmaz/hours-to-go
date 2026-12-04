@@ -1115,13 +1115,25 @@ makes every input full width outranked `.inline-field`, so its label sat above i
 in current to fly, and the questions on Progress. Edge at 390 px and 1280 px, with the owner's situation seeded: totals
 first, then the PPL ticked, working on the CPL.
 
+## Phase 53: back after years, and a shorter way down a phone (2026-12-04)
+
+Four things left on the roadmap from the owner's own logbook (Phase 52), all in D71: the 12-month flight review that can
+stand in for the 5 years, how long since the last flight, a link from the ring to what's left, and room under the +.
+
+**Found on the way.** Nothing checked that a sentence has its French, so one could go missing unseen. A test now reads
+every call to `t` in `src` and looks each sentence up. None of the 600 or so was missing.
+
+**Checked.** New tests for the review, the last flight, the link and the French. Edge at 390 px, light and dark, and at
+1280 px, in both languages, with a made-up CPL student's paper totals: the list that began 2,800 px down is one tap away
+and lands under the bar at the top, and on a computer, where the list is beside the plan, the link isn't there.
+
 ## Where things stand
 
-- 499 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 516 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 8, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
-  notices 12, the quick form 17, Progress 12, the logbook 9, first run and trust 18, signed in 6,
-  offline on the screen 9, log again and the cost a month 6, current to fly 19, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, French 27, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
+  notices 12, the quick form 17, Progress 13, the logbook 9, first run and trust 18, signed in 6,
+  offline on the screen 9, log again and the cost a month 6, current to fly 25, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.
 - Live at <https://nberkyilmaz.com/hours-to-go/>, API at `https://hours-to-go-api.nberkyilmaz.com`.

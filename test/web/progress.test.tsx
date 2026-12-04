@@ -103,6 +103,17 @@ describe('the Progress screen', () => {
     expect(document.querySelector('.reqs.nested .reqs.nested')).toBeNull();
   });
 
+  it('jumps to what’s left, which is screens down on a phone', async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    seed();
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'See what’s left' }));
+    const list = screen.getByRole('region', { name: 'What’s left' });
+    expect(scrolled.mock.contexts[0]).toBe(list);
+    expect(document.activeElement).toBe(list);
+  });
+
   it('puts the plan beside the requirements, unless the licence is held and the list is only for reference', async () => {
     seed();
     render(<App />);

@@ -127,16 +127,17 @@ its decision updated when it's built: F1 with D6 and D10, F5 with D18, F11 with 
 
 The owner's real hours turned up the fixes in D70. What else the same run showed, not built yet:
 
-- **Progress is long on a phone**: about 3,000 px for the CPL, with the plan (price, route, what-if, cost) before
-  the list of requirements. Two views in the goal card, Plan and Requirements, or a link to the list, would shorten it.
+- ~~**Progress is long on a phone**: about 3,000 px for the CPL, with the plan (price, route, what-if, cost) before
+  the list of requirements.~~ A link to the list (D71).
 - **One walk-through for a pilot with paper hours**: licences and their dates, what they're working on, the medical,
   the totals, the questions, the last landings and the exams already passed, in that order. Today these are spread
   over the first card, "A few things your hours can't show", Current to fly and Profile.
 - **Paper totals in two lines, up to the PPL and since**, offered in the totals form. The CPL then counts by date
   and needs none of the nine boxes under "Some of it".
-- **The 12-month flight review** that can stand in for the 5 years (CAR 401.05(1)(b)).
-- **Days since the last flight**, on Progress for a licensed pilot.
-- **The + on a phone** sits over the bottom right of the page and can cover a box until the page is scrolled.
+- ~~**The 12-month flight review** that can stand in for the 5 years (CAR 401.05(1)(b)).~~ Done (D71).
+- ~~**Days since the last flight**, on Progress for a licensed pilot.~~ Done (D71).
+- ~~**The + on a phone** sits over the bottom right of the page and can cover a box until the page is scrolled.~~
+  There's room for it under the last line (D71); it still moves away while the page is scrolled.
 
 ### 4. Going public
 
