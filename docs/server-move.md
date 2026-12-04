@@ -1,5 +1,14 @@
 # Moving the API off Render: the decision and the plan
 
+**Done on 2026-12-03**, about as planned below. The last copy of Neon was taken after the Render service
+was suspended, and the same 2 profiles and 1 logbook line came back on the server. `/api/health` went from
+17 seconds when asleep to under one. The nightly copies now come from the server, and the first one was
+restored on GitHub. The Render service stays suspended and Neon untouched as the way back; both are to be
+deleted by 2027-01-03, the date the privacy page gives.
+
+One thing changed for deploys: merging to `main` still publishes the page, but not the API. For that, run
+`hours-to-go-update` on the server.
+
 Written 2026-11-25. The API runs on Render's free plan and sleeps after 15 minutes without a
 request; that night it took 27 seconds to answer `/api/health` from asleep. The owner now has a
 small server (Hetzner CAX11, ARM64, 2 vCPU, 4 GB, in Nuremberg) that already runs Departure

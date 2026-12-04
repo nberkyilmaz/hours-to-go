@@ -151,7 +151,8 @@ These cost money, so they wait (D32):
 - **A domain of its own** (for example `hourstogo.ca`) and a support address on it. The page, the
   API, the emails and the privacy page all move, and the API must stay same-site with the page
   (D25). Best done before the store listings, which carry the URLs.
-- **Render Starter, $7/month**, so the server never sleeps and nobody waits up to a minute.
+- ~~**Render Starter, $7/month**, so the server never sleeps and nobody waits up to a minute.~~ Not needed:
+  the API moved to the owner's server on 2026-12-03, which doesn't sleep.
 - **Phone apps in the App Store and Google Play.** Capacitor packages this web app for both.
   - Apple Developer Program US$99/year.
   - Google Play US$25 once. New personal accounts must run a closed test with 12 testers for
