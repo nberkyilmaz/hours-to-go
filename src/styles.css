@@ -398,7 +398,8 @@ button:focus-visible {
     text-overflow: ellipsis;
   }
   .main {
-    padding: 16px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);
+    /* Room under the last line for the + to sit beside nothing (D71). */
+    padding: 16px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 86px);
   }
 }
 
@@ -1931,6 +1932,21 @@ button.log-row:hover {
   margin-top: 12px;
 }
 
+.to-reqs {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.goal-reqs {
+  /* Below the bar at the top when jumped to. */
+  scroll-margin-top: 72px;
+}
+
+.goal-reqs:focus {
+  outline: none;
+}
+
 .left-count {
   margin: 16px 0 0;
   color: var(--muted);
@@ -2142,6 +2158,10 @@ button.log-row:hover {
   }
   .is-split > .goal-reqs > :first-child {
     margin-top: 14px;
+  }
+  /* The list is beside it. */
+  .is-split .to-reqs {
+    display: none;
   }
   .profile-cols {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

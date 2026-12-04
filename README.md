@@ -47,7 +47,8 @@ The D-numbers point to the decisions in [docs/decisions.md](docs/decisions.md) t
 - What runs out stops counting: a written exam, a flight test, the medical (D44). The medical is entered the way the
   certificate reads, category and exam date, and the app works out when it ends for commercial and for private flying
   under CAR 404.04 (D70).
-- For a licensed pilot, whether they're current to fly under CAR 401.05: the last 5 years, the medical,
+- For a licensed pilot, whether they're current to fly under CAR 401.05: the last 5 years or a flight
+  review since (D71), the medical,
   recurrent training, passengers by day and at night, and the instrument check and approaches (D52). Takeoffs and
   landings inside paper totals count once their last few lines are copied in with their dates (D70).
 
@@ -138,8 +139,7 @@ Each of these choices is also shown as a note next to the requirement in the app
   the last day of the month before). A dated item stops counting the day after (D44, D70).
 - Lines saved by the first version of the app (one role per line) are moved into these columns when read.
 - Not modelled yet: PIC under supervision (ATPL), helicopters and other categories, Group 2,
-  foreign and military credits, and the 12-month flight review that can stand in for the 5 years
-  of recency (CAR 401.05(1)(b)).
+  foreign and military credits.
 
 This is a study and planning aid, not an official record. The certified personal log and
 Transport Canada decide what counts.

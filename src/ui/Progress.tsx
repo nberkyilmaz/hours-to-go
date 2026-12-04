@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { asksAfterPpl, dateText, derive, formatHours, formatHoursUp, today, withAfterPpl, type Answer, type Entry } from '../model/entry';
 import type { GoalId, MilestoneRecord, Profile } from '../model/profile';
 import { isSnoozed, snooze, type Logbook } from '../model/store';
@@ -297,6 +297,12 @@ function GoalDetail({ result: r, progress, profile, updateProfile, pace, entries
   // What was ticked just now stays in place, with its date and mark still to fill in.
   const [pinned, setPinned] = useState<ReadonlySet<string>>(new Set());
   const pin = (id: string) => setPinned((p) => new Set(p).add(id));
+  const list = useRef<HTMLDivElement>(null);
+  const toList = () => {
+    // Focus goes too, so a keyboard or a screen reader carries on from there.
+    list.current?.focus({ preventScroll: true });
+    list.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
   // Held, the requirements are for reference, so they all stay.
   const showAll = r.held !== null || r.credited !== null;
   // After paper totals: what the hours can't show, asked here rather than 2,000 px down the page.
@@ -376,6 +382,16 @@ function GoalDetail({ result: r, progress, profile, updateProfile, pace, entries
               {cost && <CostStat result={r} cost={cost} profile={profile} onRates={() => setRatesOpen(true)} />}
             </div>
           )}
+          {/* Where the plan is above the list rather than beside it, the list can be three screens down (D71). */}
+          {!r.held && !r.credited && !r.complete && (
+            <p className="to-reqs">
+              {t('{done} of {total} requirements met', { done: r.done, total: r.total })}
+              {' · '}
+              <button type="button" className="link" onClick={toList}>
+                {t('See what’s left')}
+              </button>
+            </p>
+          )}
           <Finish result={r} pace={pace} logged={entries.length > 0} cost={cost} />
           {askAbove && (
             <section className="catch-up" aria-labelledby="catch-up-title">
@@ -421,7 +437,7 @@ function GoalDetail({ result: r, progress, profile, updateProfile, pace, entries
           {'unpriced' in goal.cost && !r.held && !r.credited && <p className="note cost-none">{t(goal.cost.unpriced)}</p>}
         </div>
 
-        <div className="goal-reqs">
+        <div className="goal-reqs" ref={list} tabIndex={-1} aria-label={t('What’s left')} role="region">
           {r.gates.length > 0 && !r.held && (
             <ul className="gates" aria-label={t('What is unlocked')}>
               {r.gates.map((g) => (
