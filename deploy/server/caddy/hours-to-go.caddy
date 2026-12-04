@@ -1,0 +1,7 @@
+hours-to-go-api.nberkyilmaz.com {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	# Caddy replaces any X-Forwarded-For the caller sent with the address it
+	# actually sees, so the per-network limits count real addresses.
+	reverse_proxy hours-to-go-api:8787
+}

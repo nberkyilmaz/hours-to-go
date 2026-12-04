@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Every five minutes from /etc/cron.d/hours-to-go: does the API answer through Caddy, with the real
+# certificate, is the certificate being renewed, and is there a recent copy of the database?
+#
+# A problem has to show on two runs in a row before it's pushed to the phone (server-notify, from
+# departure-brief's deploy/server). Then there's one push when it starts and one when it clears.
+set -uo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+state=/var/lib/hours-to-go
+[ -e "$state/live" ] || exit 0
+name=hours-to-go-api.nberkyilmaz.com
+log=/var/log/hours-to-go-check.log
+now=$(date +%s)
+
+problem=""
+add() { problem="${problem:+$problem; }$1"; }
+
+body=$(curl -sS -m 20 --resolve "$name:443:127.0.0.1" "https://$name/api/health" 2>&1)
+grep -q '"ok":true' <<<"$body" || add "the API doesn't answer (${body:0:160})"
+
+end=$(echo | openssl s_client -connect 127.0.0.1:443 -servername "$name" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+if [ -n "$end" ] && [ $((($(date -d "$end" +%s) - now) / 86400)) -lt 10 ]; then
+  add "its certificate runs out on $end and hasn't been renewed"
+fi
+
+# From the switch until the first night's copy, the age counts from the switch.
+last=$state/last-backup-ok
+[ -e "$last" ] || last=$state/live
+hours=$(((now - $(stat -c %Y "$last")) / 3600))
+[ "$hours" -ge 30 ] && add "there's been no good backup for $hours hours"
+
+if [ -n "$problem" ]; then
+  printf '%s seen: %s\n' "$(date '+%F %T')" "$problem" >>"$log"
+  if [ -e "$state/seen" ] && [ ! -e "$state/alerting" ]; then
+    server-notify "Hours to Go problem" "Hours to Go: $problem" 4 warning
+    touch "$state/alerting"
+  fi
+  touch "$state/seen"
+else
+  if [ -e "$state/alerting" ]; then
+    server-notify "Hours to Go OK again" "Everything answers again." 3 white_check_mark
+  fi
+  rm -f "$state/seen" "$state/alerting"
+fi

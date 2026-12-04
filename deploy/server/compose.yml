@@ -1,0 +1,86 @@
+# The API and its database on the server (ARM64, 2 vCPU, 4 GB) it shares with Departure Brief's API.
+#
+# Run from a checkout of this repository at /opt/hours-to-go/src by hours-to-go-update; see README.md.
+# Secrets are not here: the files in /etc/hours-to-go are made on the server, readable by root only.
+#
+# Everything is capped, with no swap, a low CPU weight and a raised OOM score, so it can't starve the
+# other jobs on the machine.
+
+name: hours-to-go
+
+services:
+  db:
+    # The same major version as Neon's: a dump from 18 won't restore into anything older.
+    image: postgres:18-bookworm
+    restart: unless-stopped
+    env_file: /etc/hours-to-go/db.env
+    environment:
+      POSTGRES_USER: hourstogo
+      POSTGRES_DB: hourstogo
+    volumes:
+      # From 18 the image keeps its data in a folder per version, under this one.
+      - pgdata:/var/lib/postgresql
+    networks: [internal]
+    shm_size: 128m
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 0.75
+    cpu_shares: 256
+    pids_limit: 200
+    oom_score_adj: 500
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U hourstogo -d hourstogo']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: hours-to-go-api:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - /etc/hours-to-go/api.env # DATABASE_URL, with the password from db.env
+      - /etc/hours-to-go/mail.env # RESEND_API_KEY and REMINDERS_KEY, from hours-to-go-secrets
+    environment:
+      PORT: '8787'
+      ALLOWED_ORIGINS: https://nberkyilmaz.com
+      APP_URL: https://nberkyilmaz.com/hours-to-go/
+      MAIL_FROM: Hours to Go <no-reply@nberkyilmaz.com>
+      FEEDBACK_TO: contact@nberkyilmaz.com
+      # Caddy's fixed address on the edge network, and nobody else's: only its X-Forwarded-For is
+      # believed, and Caddy writes it itself.
+      TRUST_PROXY: 172.30.0.2
+      NODE_OPTIONS: --max-old-space-size=384
+    # Loopback only, for the checks on the server. The public way in is Caddy, over the edge network.
+    ports:
+      - '127.0.0.1:8787:8787'
+    networks:
+      internal: {}
+      edge:
+        aliases: [hours-to-go-api]
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
+    cpu_shares: 256
+    pids_limit: 200
+    oom_score_adj: 500
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:8787/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  pgdata:
+
+networks:
+  internal:
+  # Shared with Caddy, made by departure-brief's deploy/server/install.sh.
+  edge:
+    external: true

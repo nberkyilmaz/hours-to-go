@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# hours-to-go-restore FILE
+#
+# Puts a copy of the database (pg_dump, custom format) in place of the live one: into a new database
+# first, and only swapped in once it has restored whole. The one it replaces stays beside it as
+# hourstogo_before until the next restore, which is the way back.
+set -euo pipefail
+file=${1:?usage: hours-to-go-restore FILE}
+test -s "$file"
+compose=(docker compose -f /opt/hours-to-go/src/deploy/server/compose.yml)
+db() { "${compose[@]}" exec -T db "$@"; }
+
+db dropdb -U hourstogo --if-exists hourstogo_new
+db createdb -U hourstogo hourstogo_new
+db pg_restore -U hourstogo -d hourstogo_new --no-owner --no-privileges --exit-on-error --single-transaction <"$file"
+
+"${compose[@]}" stop -t 20 api
+trap '"${compose[@]}" start api' EXIT
+db dropdb -U hourstogo --if-exists hourstogo_before
+db psql -U hourstogo -d postgres -q -v ON_ERROR_STOP=1 \
+  -c 'alter database hourstogo rename to hourstogo_before' \
+  -c 'alter database hourstogo_new rename to hourstogo'
+db psql -U hourstogo -d hourstogo -At -F ' ' \
+  -c 'select (select count(*) from users), (select count(*) from entries), (select count(*) from profiles)' |
+  while read -r users entries profiles; do
+    echo "Restored $users profiles, $entries logbook lines, $profiles profile settings."
+  done
