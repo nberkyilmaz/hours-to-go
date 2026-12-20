@@ -257,6 +257,29 @@ export function withAfterPpl(e: Entry, answer: Answer): Entry {
   return { ...e, solo: false, breakdown: { ...b, afterPpl: answer } };
 }
 
+/**
+ * Paper totals split where the PPL was issued (D73): the totals copied from the page of the PPL flight test become a
+ * line of their own, and the rest a second line from the PPL on, so the CPL counts by date instead of by nine boxes.
+ * `now` keeps its id and its answers about solo time, which are about the time since. Before the PPL, PIC time could
+ * only be solo, on a student pilot permit.
+ */
+export function splitAtPpl(now: Entry, atPpl: Entry, pplDate: string): { before: Entry; since: Entry } {
+  // Built whole: `derive` keeps what it works out for each line, so a line isn't changed once it has been read.
+  const pic = derive({ ...atPpl }).pic;
+  const before: Entry = {
+    ...atPpl,
+    forward: true,
+    aircraft: now.aircraft,
+    registration: now.registration,
+    solo: false,
+    soloNightLandings: 0,
+    breakdown: { ...blankBreakdown(), solo: pic > 0 ? 'all' : null, afterPpl: atPpl.date >= pplDate ? 'none' : null },
+  };
+  const since: Entry = { ...now, breakdown: { ...(now.breakdown ?? blankBreakdown()), afterPpl: 'all' } };
+  for (const c of [...TIME_COLUMNS, ...COUNT_COLUMNS]) since[c] = now[c] - atPpl[c];
+  return { before, since };
+}
+
 /** Paper totals the CPL counts in full until the pilot says how much came after the PPL (D11). */
 export const asksAfterPpl = (e: Entry, pplDate: string) => e.forward && e.date >= pplDate && !e.breakdown?.afterPpl && derive(e).total + e.ftd > 0;
 
@@ -379,7 +402,18 @@ export function formatHoursUp(minutes: number): string {
 }
 
 /** Errors by field; `time` is for the line as a whole, the rest name a box or a question. */
-export type ErrorKey = keyof Entry | 'time' | 'soloAnswer' | 'soloDay' | 'soloNight' | 'soloXc' | 'afterAnswer' | `after.${AfterPplField}`;
+export type ErrorKey =
+  | keyof Entry
+  | 'time'
+  | 'soloAnswer'
+  | 'soloDay'
+  | 'soloNight'
+  | 'soloXc'
+  | 'afterAnswer'
+  | `after.${AfterPplField}`
+  /** The totals at the PPL, when paper totals are split in two there (D73). */
+  | `ppl.${Column | 'time'}`
+  | 'pplDate';
 export type EntryErrors = Partial<Record<ErrorKey, string>>;
 
 export function validateEntry(e: Entry): EntryErrors {

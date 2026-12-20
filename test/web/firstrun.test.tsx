@@ -154,8 +154,41 @@ describe('getting set up', () => {
         fireEvent.click(within(section).getByRole('button', { name: 'Some of it…' }));
         const form = await screen.findByRole('dialog', { name: 'Totals from your paper logbook' });
         const question = within(form).getByRole('group', { name: /How much of these totals did you fly after your PPL/ });
-        expect((within(question).getByRole('radio', { name: 'Some of it' }) as HTMLInputElement).checked).toBe(true);
-        expect(within(form).getByLabelText(/Dual instrument/)).toBeTruthy();
+        expect((within(question).getByRole('radio', { name: 'Some: it goes past my PPL' }) as HTMLInputElement).checked).toBe(true);
+        expect(within(form).getByLabelText('At your PPL: Single-engine day Dual')).toBe(document.activeElement);
+      });
+
+      it('splits them in two at the PPL from the totals on that page (D73)', async () => {
+        cplStudent();
+        render(<App />);
+        const section = (await card()).closest('section') as HTMLElement;
+        fireEvent.click(within(section).getByRole('button', { name: 'Some of it…' }));
+        const form = await screen.findByRole('dialog', { name: 'Totals from your paper logbook' });
+        fireEvent.change(within(form).getByLabelText('Date of the last flight in those totals'), { target: { value: '2024-04-28' } });
+        fireEvent.change(within(form).getByLabelText('At your PPL: Single-engine day Dual'), { target: { value: '0.8' } });
+        fireEvent.change(within(form).getByLabelText('At your PPL: Single-engine day PIC'), { target: { value: '0.5' } });
+        expect(within(form).getByText('Up to your PPL: 1.3 h. Since: 148.7 h, which the CPL counts.')).toBeTruthy();
+        fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(loadGuestLogbook().entries).toHaveLength(2));
+        const [first, second] = [...loadGuestLogbook().entries].sort((a, b) => (a.date < b.date ? -1 : 1));
+        expect(first).toMatchObject({ date: '2024-04-28', seDayDual: 48, seDayPic: 30, forward: true });
+        expect(first!.breakdown).toMatchObject({ solo: 'all', afterPpl: null });
+        expect(second).toMatchObject({ date: '2026-10-01', seDayDual: 60 * 60 - 48, seDayPic: 90 * 60 - 30 });
+        expect(second!.breakdown).toMatchObject({ solo: 'all', afterPpl: 'all' });
+        expect(await screen.findByText('Split in two: 1.3 h up to your PPL, 148.7 h since.')).toBeTruthy();
+        expect(screen.queryByText(/how much of it did you fly after your PPL/)).toBeNull();
+      });
+
+      it('won’t take totals at the PPL bigger than the totals now', async () => {
+        cplStudent();
+        render(<App />);
+        const section = (await card()).closest('section') as HTMLElement;
+        fireEvent.click(within(section).getByRole('button', { name: 'Some of it…' }));
+        const form = await screen.findByRole('dialog', { name: 'Totals from your paper logbook' });
+        fireEvent.change(within(form).getByLabelText('At your PPL: Single-engine day Dual'), { target: { value: '70' } });
+        fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+        expect(await within(form).findByText('More than in your totals now.')).toBeTruthy();
+        expect(loadGuestLogbook().entries).toHaveLength(1);
       });
 
       it('asks for the PPL’s date there too, when it has none', async () => {

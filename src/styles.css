@@ -3327,6 +3327,29 @@ input.quick-time {
   margin-top: 8px;
 }
 
+/* Paper totals split at the PPL (D73): the totals on the page of the flight test, under the question. */
+.ppl-split {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.ppl-split > .hint {
+  margin: 0;
+}
+
+.ppl-split .field {
+  max-width: 260px;
+}
+
+.split-sum {
+  margin: 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 input.narrow {
   max-width: 140px;
 }

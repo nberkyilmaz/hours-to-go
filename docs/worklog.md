@@ -1148,9 +1148,20 @@ fixed the same day.
 says what to do), as the nightly run (passes, writes the note), and with `--file` on a page built from the stored copy
 (no change), and on one with a line changed (the change, and the requirements resting on it).
 
+## Phase 55: paper totals in two lines (2026-12-20)
+
+The first of the two items left from the owner's logbook (D73). "Some of it" under the after-PPL question asked for nine
+figures worked out by hand; it now asks for the totals on the page of the PPL flight test, and saves two lines.
+
+**Checked.** Tests for the split itself (each side, the answers about solo, the CPL counting only the second line), and
+on the screen: opened from Progress at the totals at the PPL, saved as two lines with one toast and one undo, and
+totals at the PPL bigger than now refused. Edge at 390 px with a CPL student's 105 h: the form asked for the solo
+night landings where night dual and night PIC were both in the totals, saved 52.3 h and 52.7 h, and the logbook shows
+the two lines. The footer had said the time since the PPL instead of what was typed; it says what was typed.
+
 ## Where things stand
 
-- 518 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 523 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
   notices 12, the quick form 17, Progress 13, the logbook 9, first run and trust 18, signed in 6,
