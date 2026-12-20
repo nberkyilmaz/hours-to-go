@@ -3,10 +3,10 @@ import { ApiError, api } from '../api';
 import { readCsv, type CsvRead } from '../model/csv';
 import type { Entry } from '../model/entry';
 import { hasContent, parseLogbook, type Logbook } from '../model/store';
-import { GOALS } from '../rules/goals';
 import type { LogbookState } from '../useLogbook';
 import { SignedIn } from './Account';
 import { Feedback } from './Feedback';
+import { HeldList } from './Held';
 import { exportLogbook, exportSpreadsheet } from './export';
 import { ImportCsv } from './ImportCsv';
 import { MedicalFields } from './Medical';
@@ -16,7 +16,7 @@ import { ShareSection } from './Share';
 import { useSlow, useWake } from './useSlow';
 import { t } from '../i18n';
 
-export function ProfileView({ lb }: { lb: LogbookState }) {
+export function ProfileView({ lb, onSetup }: { lb: LogbookState; onSetup: () => void }) {
   const { book, mode } = lb;
   const account = (
         <section className="card pad" aria-labelledby="account-title">
@@ -36,41 +36,13 @@ export function ProfileView({ lb }: { lb: LogbookState }) {
   const pilot = (
         <section className="card pad" aria-labelledby="held-title">
           <h2 id="held-title">{t('Licences and ratings you hold')}</h2>
-          <p className="muted">{t('Tick what you already have. Your PPL date matters: CPL training only counts from that day.')}</p>
-          <ul className="held-list">
-            {GOALS.map((g) => {
-              const held = book.profile.held[g.id];
-              return (
-                <li key={g.id}>
-                  <label className="toggle">
-                    <input
-                      type="checkbox"
-                      checked={held !== undefined}
-                      onChange={(e) =>
-                        lb.updateProfile((p) => {
-                          const next = { ...p.held };
-                          if (e.target.checked) next[g.id] = { date: '' };
-                          else delete next[g.id];
-                          return { ...p, held: next };
-                        })
-                      }
-                    />
-                    <span>{t(g.name)}</span>
-                  </label>
-                  {held && (
-                    <label className="inline-field">
-                      <span>{t('Issued')}</span>
-                      <input
-                        type="date"
-                        value={held.date}
-                        onChange={(e) => lb.updateProfile((p) => ({ ...p, held: { ...p.held, [g.id]: { date: e.target.value } } }))}
-                      />
-                    </label>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <p className="muted">
+            {t('Tick what you already have. Your PPL date matters: CPL training only counts from that day.')}{' '}
+            <button type="button" className="link" onClick={onSetup}>
+              {t('Or go through it all step by step.')}
+            </button>
+          </p>
+          <HeldList profile={book.profile} updateProfile={lb.updateProfile} />
           <MedicalFields label={t('Medical certificate')} profile={book.profile} updateProfile={lb.updateProfile} />
         </section>
   );

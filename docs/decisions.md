@@ -1185,6 +1185,32 @@ Turned down:
 - **Two full forms, one after the other.** The totals now are already in the form; only the page at the PPL is missing.
 - **"Since the PPL" typed directly.** A paper logbook doesn't have that line; it has the two pages.
 
+### D74. One setup for a pilot with paper hours
+A pilot with paper hours had what to enter in four places: the first card on Progress (the licences, then "Add my
+hours"), "A few things your hours can't show" (exams, ground school, letters), Current to fly (the last landings, the
+recurrent training) and Profile (the licences' dates, the medical). The owner entered the hours and missed half of the
+rest, and nothing said it was still to do.
+
+- **One page, one question at a time**, in the order the roadmap gave: the licences held with their dates, what's
+  being worked on, the medical, the paper totals (with the after-PPL question for any line it's still open for), what's
+  already done for the goal, the recent flying, and where that leaves the pilot: the goal's ring, the hours to go and
+  whether they're current to fly. The recent flying is asked only once a licence is held.
+- **Every step saves as it goes, and any can be passed over.** The numbered steps go straight to one; "Finish later"
+  leaves. Nothing has to be done first: a student starting out has nothing to enter.
+- **The same pieces as elsewhere.** The licences, the medical, the totals form, the after-PPL question, the milestones
+  and the recent flying are the ones in Profile, Progress and Current to fly, pulled out to be shared. An answer here
+  is the same answer there, and each still has its home for later changes.
+- **A page, not a sheet.** It takes the tab's place, the browser's Back and the tabs leave it, and the + is hidden.
+  The totals form opens over it as it does anywhere, and saving them stays on the step instead of going to Progress.
+- **Opened from where a pilot with hours starts**: the first card of an empty logbook ("Set up step by step", with
+  "I'm just starting" beside it), the empty Logbook, Profile under the licences, and "A few things your hours can't
+  show" ("Go through it step by step").
+- **Ticking the goal being worked on as held** moves the goal on to the first one not held, as the first card did.
+
+Turned down:
+- **A sheet over Progress.** The totals form would open as a sheet over a sheet, and Back would close both.
+- **Asking it before the app opens.** It's long for someone who wants to look first, and nothing in it is needed.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done

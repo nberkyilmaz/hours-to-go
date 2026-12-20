@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { dateText, today, type Entry } from '../model/entry';
 import type { Profile, RecentLandings } from '../model/profile';
 import { MAX_LANDING_LINES } from '../model/store';
-import { currencyOf, lastFlight, lastTotals } from '../rules/currency';
+import { currencyOf, lastFlight, lastTotals, type CurrencyItem } from '../rules/currency';
 import { MedicalFields } from './Medical';
 import { CheckIcon } from './icons';
 import { t } from '../i18n';
@@ -42,15 +42,6 @@ export function CurrencyCard({ entries, profile, updateProfile }: Props) {
   const upTo = lastTotals(entries);
   const last = lastFlight(entries, today());
   const landingsShort = items.some((i) => i.landings && !i.current);
-  const multiToo = profile.held.multi !== undefined || items.some((i) => i.id.endsWith('-multi'));
-  const setDate = (key: string, date: string) =>
-    updateProfile((p) => {
-      const milestones = { ...p.milestones };
-      if (date) milestones[key] = { date };
-      else delete milestones[key];
-      return { ...p, milestones };
-    });
-  let medicalAsked = false;
   return (
     <details className="card currency" open={isOpen} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
@@ -58,40 +49,78 @@ export function CurrencyCard({ entries, profile, updateProfile }: Props) {
         <span className={open > 0 ? 'warn-text' : 'muted'}>{open > 0 ? ` · ${t('{n} to sort out', { n: open })}` : t(' · all good')}</span>
         {last && <span className="muted">{` · ${sinceText(last, today())}`}</span>}
       </summary>
-      <ul className="currency-list">
-        {items.map((i) => {
-          const askMedical = i.medical === true && !i.current && !medicalAsked;
-          if (askMedical) medicalAsked = true;
-          return (
-            <li key={i.id}>
-              <span className={`dot${i.current ? ' is-met' : ''}`} aria-hidden="true">
-                {i.current && <CheckIcon />}
-              </span>
-              <div>
-                <span>
-                  {i.label} <span className="cite">{i.cite}</span>
-                  <span className="sr-only">{i.current ? t(' (current)') : t(' (not current)')}</span>
-                </span>
-                {i.note && <p className="note">{i.note}</p>}
-                {i.until && <p className="note muted">{i.current ? t('Until {date}', { date: dateText(i.until) }) : t('Ran out on {date}', { date: dateText(i.until) })}</p>}
-                {i.from && <p className="note muted">{i.from}</p>}
-                {i.dateKey && (
-                  <label className="inline-field">
-                    <span>{i.dateLabel ?? t('Last done')}</span>
-                    <input type="date" max={today()} value={profile.milestones[i.dateKey]?.date ?? ''} onChange={(e) => setDate(i.dateKey!, e.target.value)} />
-                  </label>
-                )}
-                {askMedical && <MedicalFields label={t('Your medical')} profile={profile} updateProfile={updateProfile} />}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {upTo && <PaperLandings profile={profile} updateProfile={updateProfile} upTo={upTo} multiToo={multiToo} open={landingsShort} />}
+      <CurrencyList items={items} profile={profile} updateProfile={updateProfile} askMedical />
+      {upTo && <PaperLandings profile={profile} updateProfile={updateProfile} upTo={upTo} multiToo={multiToo(profile, items)} open={landingsShort} />}
       <p className="hint">
         {t('Counts flights logged here one by one in an aircraft, and the lines you copy from your paper logbook. A simulator only counts at Level B, C or D, which the log can’t tell. A flight review, a Transport Canada seminar and the self-paced study program all count as recurrent training (421.05(2)).')}
       </p>
     </details>
+  );
+}
+
+const multiToo = (profile: Profile, items: readonly CurrencyItem[]) => profile.held.multi !== undefined || items.some((i) => i.id.endsWith('-multi'));
+
+/** The rows of Current to fly, on Progress and in the setup (D74). The medical is asked under the first that needs it. */
+function CurrencyList({ items, profile, updateProfile, askMedical }: { items: readonly CurrencyItem[]; profile: Profile; updateProfile: UpdateProfile; askMedical: boolean }) {
+  const setDate = (key: string, date: string) =>
+    updateProfile((p) => {
+      const milestones = { ...p.milestones };
+      if (date) milestones[key] = { date };
+      else delete milestones[key];
+      return { ...p, milestones };
+    });
+  let medicalAsked = !askMedical;
+  return (
+    <ul className="currency-list">
+      {items.map((i) => {
+        const asking = i.medical === true && !i.current && !medicalAsked;
+        if (asking) medicalAsked = true;
+        return (
+          <li key={i.id}>
+            <span className={`dot${i.current ? ' is-met' : ''}`} aria-hidden="true">
+              {i.current && <CheckIcon />}
+            </span>
+            <div>
+              <span>
+                {i.label} <span className="cite">{i.cite}</span>
+                <span className="sr-only">{i.current ? t(' (current)') : t(' (not current)')}</span>
+              </span>
+              {i.note && <p className="note">{i.note}</p>}
+              {i.until && <p className="note muted">{i.current ? t('Until {date}', { date: dateText(i.until) }) : t('Ran out on {date}', { date: dateText(i.until) })}</p>}
+              {i.from && <p className="note muted">{i.from}</p>}
+              {i.dateKey && (
+                <label className="inline-field">
+                  <span>{i.dateLabel ?? t('Last done')}</span>
+                  <input type="date" max={today()} value={profile.milestones[i.dateKey]?.date ?? ''} onChange={(e) => setDate(i.dateKey!, e.target.value)} />
+                </label>
+              )}
+              {asking && <MedicalFields label={t('Your medical')} profile={profile} updateProfile={updateProfile} />}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * For the setup (D74): what a licensed pilot needs to have done lately, with the dates the log can't show and the last
+ * landings from the paper logbook. The medical has a step of its own there.
+ */
+export function RecentFlying({ entries, profile, updateProfile }: Props) {
+  const items = useMemo(() => currencyOf(entries, profile, today()), [entries, profile]);
+  if (!items) return null;
+  const upTo = lastTotals(entries);
+  const shown = items.filter((i) => !i.medical);
+  return (
+    <>
+      <CurrencyList items={shown} profile={profile} updateProfile={updateProfile} askMedical={false} />
+      {upTo ? (
+        <PaperLandings profile={profile} updateProfile={updateProfile} upTo={upTo} multiToo={multiToo(profile, items)} open />
+      ) : (
+        <p className="hint">{t('With paper totals, your last takeoffs and landings from the paper logbook go here too.')}</p>
+      )}
+    </>
   );
 }
 

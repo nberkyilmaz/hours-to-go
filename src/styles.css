@@ -3581,3 +3581,200 @@ input.narrow {
     transition: none !important;
   }
 }
+
+/* Setting up from a paper logbook, one step at a time (D74). */
+.setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 18px;
+}
+
+.setup-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setup-head .eyebrow {
+  margin: 0;
+}
+
+.setup-steps {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-steps li {
+  flex: 1;
+  min-width: 0;
+}
+
+.setup-steps button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.setup-step-n {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.setup-steps .is-past .setup-step-n {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.setup-steps [aria-current='step'] {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.setup-steps [aria-current='step'] .setup-step-n {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.setup-step-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Seven labels don't fit across a phone: only the step being done is named. */
+@media (max-width: 599px) {
+  .setup-steps button:not([aria-current='step']) .setup-step-label {
+    visibility: hidden;
+  }
+
+  .setup-steps [aria-current='step'] .setup-step-label {
+    overflow: visible;
+  }
+}
+
+.setup h1 {
+  margin: 6px 0 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.setup h1:focus {
+  outline: none;
+}
+
+.setup-about {
+  margin: 0;
+}
+
+.setup-body {
+  display: grid;
+  gap: 12px;
+}
+
+.setup-body .reqs {
+  margin: 0;
+}
+
+.setup-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.setup-nav .btn.primary {
+  min-width: 140px;
+}
+
+.setup-saved {
+  margin: 0;
+  text-align: right;
+}
+
+.setup-choices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.setup-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.setup-choice.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.setup-choice input {
+  accent-color: var(--accent);
+}
+
+.setup-lines {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-lines li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.setup-summary {
+  display: grid;
+  gap: 10px;
+}
+
+.setup-summary .hero-hours {
+  display: grid;
+  gap: 2px;
+}

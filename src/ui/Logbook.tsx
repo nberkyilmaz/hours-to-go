@@ -20,6 +20,8 @@ interface Props {
   entries: readonly Entry[];
   onNew: (layout: FormLayout) => void;
   onEdit: (entry: Entry) => void;
+  /** Opens the setup from a paper logbook (D74). */
+  onSetup: () => void;
 }
 
 type Sums = Record<Column, number> & Pick<Derived, 'total' | 'dual' | 'pic' | 'copilot' | 'night' | 'xcPic' | 'inst'>;
@@ -54,7 +56,7 @@ interface ListColumn {
 /** Enough flights that finding one needs help. */
 const SEARCH_FROM = 6;
 
-export function LogbookView({ entries, onNew, onEdit }: Props) {
+export function LogbookView({ entries, onNew, onEdit, onSetup }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<LogFilter>('all');
   const sums = useMemo(() => addUp(entries), [entries]);
@@ -126,7 +128,10 @@ export function LogbookView({ entries, onNew, onEdit }: Props) {
           {t('Already flying? Start with the totals from your paper logbook, so your progress counts from where you are. Then log each flight as you fly it.')}
         </p>
         <div className="empty-actions">
-          <button type="button" className="btn primary" onClick={() => onNew('forward')}>
+          <button type="button" className="btn primary" onClick={onSetup}>
+            {t('Set up from your paper logbook')}
+          </button>
+          <button type="button" className="btn" onClick={() => onNew('forward')}>
             <PlusIcon />{' '}{t('Add paper logbook totals')}
           </button>
           <button type="button" className="btn" onClick={() => onNew('flight')}>

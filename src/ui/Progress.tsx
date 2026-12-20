@@ -14,7 +14,7 @@ import { Route, gateStatus } from './Route';
 import { shareCard, type CardFacts } from './card';
 import { MedicalFields } from './Medical';
 import { NextFlightCard } from './NextFlight';
-import { CheckIcon, InfoIcon, LockIcon, PlusIcon } from './icons';
+import { CheckIcon, InfoIcon, LockIcon } from './icons';
 import { STANDARD_CURRENT, STANDARD_URL } from './links';
 import { keepUnits } from './text';
 import { shortName, t } from '../i18n';
@@ -24,7 +24,6 @@ type UpdateProfile = (fn: (p: Profile) => Profile) => unknown;
 interface Props {
   book: Logbook;
   updateProfile: UpdateProfile;
-  onAddHours: () => void;
   onFly: (line: Partial<Entry>) => void;
   onProfile: () => void;
   onStartClock?: (() => void) | undefined;
@@ -32,9 +31,11 @@ interface Props {
   onAnswer: (entry: Entry) => unknown;
   /** Opens paper totals at their after-PPL question, for an answer that needs the boxes. */
   onAnswerInForm: (entry: Entry) => void;
+  /** Opens the setup from a paper logbook (D74). */
+  onSetup: () => void;
 }
 
-export function ProgressView({ book, updateProfile, onAddHours, onFly, onProfile, onStartClock, onAnswer, onAnswerInForm }: Props) {
+export function ProgressView({ book, updateProfile, onFly, onProfile, onStartClock, onAnswer, onAnswerInForm, onSetup }: Props) {
   const results = useMemo(
     () => GOALS.map((g) => {
       const now = evaluateGoal(g, book.entries, book.profile);
@@ -53,8 +54,7 @@ export function ProgressView({ book, updateProfile, onAddHours, onFly, onProfile
       {book.entries.length === 0 && !settled && (
         <FirstStep
           profile={book.profile}
-          updateProfile={updateProfile}
-          onAddHours={onAddHours}
+          onSetup={onSetup}
           onDone={() => {
             snooze('first-step');
             setSettled(true);
@@ -83,6 +83,7 @@ export function ProgressView({ book, updateProfile, onAddHours, onFly, onProfile
         onStartClock={onStartClock}
         onAnswer={onAnswer}
         onAnswerInForm={onAnswerInForm}
+        onSetup={onSetup}
         picker={
           <div className="goal-pick">
             <label htmlFor="focus">{t('Working on')}</label>
@@ -120,69 +121,28 @@ interface DetailProps {
   onStartClock?: (() => void) | undefined;
   onAnswer: (entry: Entry) => unknown;
   onAnswerInForm: (entry: Entry) => void;
+  onSetup: () => void;
 }
 
 /**
- * The first thing an empty logbook asks: where the pilot is. Everyone otherwise opens as a student
- * starting a PPL, and a licensed pilot has to discover Profile to say otherwise.
+ * The first thing an empty logbook asks: where the pilot is. Everyone otherwise opens as a student starting a PPL. A
+ * pilot with hours goes through the setup (D74), which used to be this card's licences and an "Add my hours" button.
  */
-function FirstStep({ profile, updateProfile, onAddHours, onDone }: { profile: Profile; updateProfile: UpdateProfile; onAddHours: () => void; onDone: () => void }) {
-  const [licensed, setLicensed] = useState(false);
-  const toggle = (id: GoalId, on: boolean) =>
-    updateProfile((p) => {
-      const held = { ...p.held };
-      if (on) held[id] = { date: '' };
-      else delete held[id];
-      // On to the first thing not held yet.
-      return { ...p, held, focus: GOALS.find((g) => held[g.id] === undefined)?.id ?? p.focus };
-    });
+function FirstStep({ profile, onSetup, onDone }: { profile: Profile; onSetup: () => void; onDone: () => void }) {
   return (
     <div className="callout first-step">
       <div>
-        <strong>{t('Start with the hours you already have.')}</strong>
-        <p>{t('Copy the totals from your paper logbook in a few lines, then log each new flight here.')}</p>
+        <strong>{t('Already flying? Set up from your paper logbook.')}</strong>
+        <p>{t('Your licences, your medical, your totals and what you’ve already passed, one step at a time.')}</p>
       </div>
-      <button type="button" className="btn primary" onClick={onAddHours}>
-        <PlusIcon />{' '}{t('Add my hours')}
+      <button type="button" className="btn primary" onClick={onSetup}>
+        {t('Set up step by step')}
       </button>
       <div className="first-step-more">
         <button type="button" className="link" onClick={onDone}>
-          {Object.keys(profile.held).length > 0 ? t('Later') : t('I’m just starting')}
-        </button>
-        <button type="button" className="link" aria-expanded={licensed} onClick={() => setLicensed(!licensed)}>
-          {t('I already hold a licence')}
+          {Object.keys(profile.held).length > 0 ? t('Not now') : t('I’m just starting')}
         </button>
       </div>
-      {licensed && (
-        <fieldset className="first-step-held">
-          <legend>{t('Tick what you hold')}</legend>
-          {GOALS.map((g) => (
-            <label key={g.id} className="toggle">
-              <input type="checkbox" checked={profile.held[g.id] !== undefined} onChange={(e) => toggle(g.id, e.target.checked)} />
-              <span>{t(g.name)}</span>
-            </label>
-          ))}
-          {profile.held.ppl && <PplDate profile={profile} updateProfile={updateProfile} />}
-          {/* Ticking a licence moves on to the next goal in the standard's order, which is often not the pilot's. */}
-          {Object.keys(profile.held).length > 0 && (
-            <label className="inline-field">
-              <span>{t('Working on now')}</span>
-              <select value={profile.focus} onChange={(e) => updateProfile((p) => ({ ...p, focus: e.target.value as GoalId }))}>
-                {GOALS.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {t(g.name)}
-                    {profile.held[g.id] ? t(' (held)') : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {/* The hours are still to come, so the way to add them stays. */}
-          <button type="button" className="btn small" onClick={() => setLicensed(false)}>
-            {t('Done')}
-          </button>
-        </fieldset>
-      )}
     </div>
   );
 }
@@ -202,7 +162,7 @@ function PplDate({ profile, updateProfile }: { profile: Profile; updateProfile: 
  * the totals form, and only if the PPL was ticked before the totals went in. None and All are answered here; Some opens
  * the form at the boxes it needs.
  */
-function AfterPplQuestion({ entry, pplDate, onAnswer, onAnswerInForm }: { entry: Entry; pplDate: string; onAnswer: (e: Entry) => unknown; onAnswerInForm: (e: Entry) => void }) {
+export function AfterPplQuestion({ entry, pplDate, onAnswer, onAnswerInForm }: { entry: Entry; pplDate: string; onAnswer: (e: Entry) => unknown; onAnswerInForm: (e: Entry) => void }) {
   const answer = (a: Answer) => onAnswer(withAfterPpl(entry, a));
   const hours = formatHours(derive(entry).total || entry.ftd);
   return (
@@ -225,6 +185,27 @@ function AfterPplQuestion({ entry, pplDate, onAnswer, onAnswerInForm }: { entry:
         </button>
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * For the setup (D74): what the hours can't show for a goal, ticked as done before today. Ground school, exams,
+ * letters and the long cross-countries; not the goal's own flight test, which comes last.
+ */
+export function PastMilestones({ result, profile, updateProfile, empty = null }: { result: GoalResult; profile: Profile; updateProfile: UpdateProfile; empty?: ReactNode }) {
+  // What was ticked just now stays in place, with its date still to fill in.
+  const [pinned, setPinned] = useState<ReadonlySet<string>>(new Set());
+  const pin = (id: string) => setPinned((p) => new Set(p).add(id));
+  const rows = flatten(result.sections.filter((s) => s.section.kind !== 'skill').flatMap((s) => s.results)).filter(
+    (x) => x.req.kind === 'milestone' && x.credited === null && (!isDone(x) || pinned.has(x.req.id)),
+  );
+  if (rows.length === 0) return <>{empty}</>;
+  return (
+    <ul className="reqs">
+      {rows.map((x) => (
+        <ReqRow key={x.req.id} r={{ ...x, children: [] }} goalId={result.goal.id} profile={profile} updateProfile={updateProfile} stays={() => false} pin={pin} past />
+      ))}
+    </ul>
   );
 }
 
@@ -289,7 +270,7 @@ function ShareProgress({ result, progress, entries }: { result: GoalResult; prog
   );
 }
 
-function GoalDetail({ result: r, progress, profile, updateProfile, pace, entries, picker, onFly, onProfile, onStartClock, onAnswer, onAnswerInForm }: DetailProps) {
+function GoalDetail({ result: r, progress, profile, updateProfile, pace, entries, picker, onFly, onProfile, onStartClock, onAnswer, onAnswerInForm, onSetup }: DetailProps) {
   const { goal } = r;
   const holding = GOALS.filter((g) => g.id !== goal.id && profile.held[g.id] !== undefined);
   const cost = costOf(r, profile);
@@ -407,16 +388,21 @@ function GoalDetail({ result: r, progress, profile, updateProfile, pace, entries
                   ))}
                 </ul>
               )}
-              <button
-                type="button"
-                className="link"
-                onClick={() => {
-                  snooze('catch-up');
-                  setCaughtUp(true);
-                }}
-              >
-                {t('Later')}
-              </button>
+              <p className="row">
+                <button type="button" className="link" onClick={onSetup}>
+                  {t('Go through it step by step')}
+                </button>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => {
+                    snooze('catch-up');
+                    setCaughtUp(true);
+                  }}
+                >
+                  {t('Later')}
+                </button>
+              </p>
             </section>
           )}
           {r.complete && !r.held && !r.credited && (
