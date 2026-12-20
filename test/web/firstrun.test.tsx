@@ -88,8 +88,15 @@ describe('getting set up', () => {
   it('asks for the PPL date where a CPL needs it', async () => {
     saveGuestLogbook({ ...emptyLogbook(), profile: { ...emptyLogbook().profile, held: { ppl: { date: '' } }, focus: 'cpl' } });
     render(<App />);
-    fireEvent.change(await screen.findByLabelText('When did you get your PPL?'), { target: { value: '2024-05-01' } });
+    // A date box holds a whole date from the first figure of the year: the box stays while it's being typed in.
+    const box = await screen.findByLabelText('When did you get your PPL?');
+    fireEvent.change(box, { target: { value: '0002-05-01' } });
+    expect(screen.getByLabelText('When did you get your PPL?')).toBe(box);
+    fireEvent.change(box, { target: { value: '2024-05-01' } });
     await waitFor(() => expect(loadGuestLogbook().profile.held.ppl).toEqual({ date: '2024-05-01' }));
+    cleanup();
+    render(<App />);
+    await screen.findByLabelText('Working on');
     expect(screen.queryByLabelText('When did you get your PPL?')).toBeNull();
   });
 
@@ -198,6 +205,47 @@ describe('getting set up', () => {
         fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
         expect(await within(form).findByText('More than in your totals now.')).toBeTruthy();
         expect(loadGuestLogbook().entries).toHaveLength(1);
+      });
+
+      it('says what’s wrong with the solo night landings since the PPL, at their question', async () => {
+        saveGuestLogbook({
+          ...emptyLogbook(),
+          entries: [
+            line('2026-10-01', { seDayDual: 60, seDayPic: 90, seNightDual: 5, seNightPic: 5 }, { forward: true, nightLandings: 20, soloNightLandings: 10, breakdown: { ...blankBreakdown(), solo: 'all' } }),
+          ],
+          profile: { ...emptyLogbook().profile, held: { ppl: { date: '2024-05-01' } }, focus: 'cpl' },
+        });
+        render(<App />);
+        const section = (await card()).closest('section') as HTMLElement;
+        fireEvent.click(within(section).getByRole('button', { name: 'Some of it…' }));
+        const form = await screen.findByRole('dialog', { name: 'Totals from your paper logbook' });
+        fireEvent.change(within(form).getByLabelText('At your PPL: Single-engine day Dual'), { target: { value: '40' } });
+        fireEvent.change(within(form).getByLabelText('At your PPL: Takeoffs & landings Night'), { target: { value: '15' } });
+        fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+        expect(await within(form).findByText(/Since your PPL: Can’t be more than the night takeoffs & landings/)).toBeTruthy();
+        expect(within(form).getByLabelText(/How many of the 5 night takeoffs & landings were solo/).getAttribute('aria-invalid')).toBe('true');
+        expect(loadGuestLogbook().entries).toHaveLength(1);
+      });
+
+      it('keeps the PPL’s date typed in the totals form until the totals are saved', async () => {
+        cplStudent('');
+        render(<App />);
+        const section = (await card()).closest('section') as HTMLElement;
+        fireEvent.click(within(section).getByRole('button', { name: 'Some of it…' }));
+        const form = await screen.findByRole('dialog', { name: 'Totals from your paper logbook' });
+        const issued = within(form).getByLabelText('When did you get your PPL?');
+        fireEvent.change(issued, { target: { value: '0002-05-01' } });
+        expect(loadGuestLogbook().profile.held.ppl).toEqual({ date: '' });
+        expect(within(form).getByLabelText('When did you get your PPL?')).toBe(issued);
+        fireEvent.change(issued, { target: { value: '2026-12-01' } });
+        fireEvent.change(within(form).getByLabelText('At your PPL: Single-engine day Dual'), { target: { value: '40' } });
+        fireEvent.change(within(form).getByLabelText('Date of the last flight in those totals'), { target: { value: '2024-04-28' } });
+        fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+        expect(await within(form).findByText(/That’s after the date of these totals/)).toBeTruthy();
+        fireEvent.change(issued, { target: { value: '2024-05-01' } });
+        fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(loadGuestLogbook().entries).toHaveLength(2));
+        expect(loadGuestLogbook().profile.held.ppl).toEqual({ date: '2024-05-01' });
       });
 
       it('asks for the PPL’s date there too, when it has none', async () => {

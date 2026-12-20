@@ -1211,13 +1211,33 @@ count from another day (D78).
 **Checked.** A test (the sentence, the box opened and focused with the PPL's date in it, another day saved, back to the
 PPL). Edge at 1280 px with the owner-like logbook.
 
+## Phase 61: what a review of the stack found (2026-12-20)
+
+A code review of D73 to D78 before they're merged. Fixed:
+- An error about the solo night landings since the PPL went to a box at the PPL that doesn't exist, so Save did
+  nothing and said nothing. It shows at the landings question.
+- The PPL's date typed in the totals form went to Profile at each change, so the first figure of the year saved the
+  year 0002 and the box went. It's kept until the totals are saved, and checked against their date. The same box on
+  Progress stays while it's being typed in.
+- Leaving the setup by "Finish later" right after ticking the licence being worked on kept it as the goal. Ticking it
+  moves the goal on.
+- Profile could open at the licences again after the one link that asks for it, when left by the setup. It's for that
+  one opening.
+- With no PPL ticked, the CPL's "Count training from" box had gone with D78, and with it the only way to give a day.
+  It's back for that case.
+
+Not changed: saving the line up to the PPL and then the one since can't half fail, since saving goes to this device
+first and the server after; and the time check skipped for the line since is the one made just before it.
+
+**Checked.** 6 tests, each failing without its fix where it could be tried.
+
 ## Where things stand
 
-- 540 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 545 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
-  notices 12, the quick form 17, Progress 14, the logbook 9, first run and trust 18, signed in 6,
-  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, the setup 8, Profile 6, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
+  notices 12, the quick form 17, Progress 15, the logbook 9, first run and trust 20, signed in 6,
+  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, the setup 9, Profile 7, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.
 - Live at <https://nberkyilmaz.com/hours-to-go/>, API at `https://hours-to-go-api.nberkyilmaz.com`.

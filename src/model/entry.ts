@@ -413,7 +413,8 @@ export type ErrorKey =
   | `after.${AfterPplField}`
   /** The totals at the PPL, when paper totals are split in two there (D73). */
   | `ppl.${Column | 'time'}`
-  | 'pplDate';
+  | 'pplDate'
+  | 'pplIssued';
 export type EntryErrors = Partial<Record<ErrorKey, string>>;
 
 export function validateEntry(e: Entry): EntryErrors {

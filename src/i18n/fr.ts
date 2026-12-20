@@ -148,6 +148,7 @@ const RAW: Record<string, string> = {
   'After your first lesson, tap + to log it.': 'Après votre premier cours, touchez + pour l’inscrire.',
   'A few things your hours can’t show': 'Ce que vos heures ne peuvent pas montrer',
   ' · log a flight to check': ' · inscrivez un vol pour vérifier',
+  'That’s after the date of these totals, so none of them came after your PPL: pick None of it.': 'C’est après la date de ces totaux : rien n’a donc été fait après votre PPL. Choisissez Aucune.',
   'When did you get your PPL?': 'Quand avez-vous obtenu votre PPL?',
   'Until you say when you got your PPL, every flight is counted, including PPL training.': 'Tant que vous n’indiquez pas la date d’obtention de votre PPL, tous les vols sont comptés, y compris la formation PPL.',
   'You hold the {goal}, since {date}.': 'Vous détenez la {goal} depuis le {date}.',
