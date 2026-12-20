@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
-import { emptyLogbook, rememberWelcomed, saveGuestLogbook } from '../../src/model/store';
+import { emptyLogbook, loadGuestLogbook, rememberWelcomed, saveGuestLogbook } from '../../src/model/store';
 import { goalById } from '../../src/rules/goals';
 import { momentOf } from '../../src/rules/moment';
 import { goalProgress } from '../../src/rules/progress';
@@ -146,5 +146,21 @@ describe('the Progress screen', () => {
     expect(await screen.findByText('Every PPL requirement is met.')).toBeTruthy();
     expect(screen.getByText('All hours flown')).toBeTruthy();
     expect(screen.getByRole('img', { name: '100% of the way there' })).toBeTruthy();
+  });
+
+  it('says the day CPL training counts from, and asks for a day only to count from another', async () => {
+    saveGuestLogbook({ ...emptyLogbook(), entries: [dual(20)], profile: { ...emptyLogbook().profile, held: { ppl: { date: '2025-06-10' } }, focus: 'cpl' } });
+    render(<App />);
+    expect(await screen.findByText(/That’s June 10, 2025\./)).toBeTruthy();
+    expect(screen.queryByLabelText('Count training from')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Count from another day' }));
+    const box = screen.getByLabelText('Count training from') as HTMLInputElement;
+    expect(document.activeElement).toBe(box);
+    expect(box.value).toBe('2025-06-10');
+    fireEvent.change(box, { target: { value: '2025-09-01' } });
+    expect(loadGuestLogbook().profile.trainingStart).toEqual({ cpl: '2025-09-01' });
+    fireEvent.click(screen.getByRole('button', { name: 'Count from my PPL' }));
+    expect(loadGuestLogbook().profile.trainingStart).toEqual({});
+    expect(screen.getByText(/That’s June 10, 2025\./)).toBeTruthy();
   });
 });
