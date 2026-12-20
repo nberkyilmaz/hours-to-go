@@ -264,7 +264,7 @@ export function App() {
       // Nothing was kept, then.
     }
   }, []);
-  // Where on Profile to open, when a link elsewhere is about one part of it (D77).
+  // Where on Profile to open, when a link elsewhere is about one part of it (D77). Only for that one opening.
   const [profileAt, setProfileAt] = useState<ProfilePart | null>(null);
   // `clockTime` is the time from the flight clock, when that's where this line came from.
   const [draft, setDraft] = useState<{ entry: Entry; isNew: boolean; layout: FormLayout; clockTime?: string; askAfterPpl?: boolean } | null>(null);
@@ -279,6 +279,9 @@ export function App() {
   const clearToast = useCallback(() => setToast(null), []);
   // Setting up from a paper logbook, one step at a time (D74), in place of the tab it was opened from.
   const [setup, setSetup] = useState(false);
+  useEffect(() => {
+    if (tab !== 'profile' || setup) setProfileAt(null);
+  }, [tab, setup]);
   const setupInHistory = useRef(false);
   const openSetup = () => {
     if (!setupInHistory.current) {
@@ -308,8 +311,13 @@ export function App() {
     if (to) setTab(to);
     toTop();
   };
-  /** A tab, leaving the setup if it's open. */
-  const goTo = (to: Tab) => (setup ? closeSetup(to) : setTab(to));
+  /** A tab, leaving the setup if it's open, and at its top. */
+  const goTo = (to: Tab) => {
+    setProfileAt(null);
+    if (setup) closeSetup(to);
+    else if (tab === to) toTop();
+    else setTab(to);
+  };
   // Back leaves it, as it would a page. A form opened over it takes Back for itself first.
   useEffect(() => {
     const onBack = () => {
@@ -594,12 +602,7 @@ export function App() {
               type="button"
               className="tab"
               aria-current={tab === id && !setup ? 'page' : undefined}
-              onClick={() => {
-                setProfileAt(null);
-                if (setup) goTo(id);
-                else if (tab === id) toTop();
-                else setTab(id);
-              }}
+              onClick={() => goTo(id)}
             >
               <Icon />
               <span>{label}</span>

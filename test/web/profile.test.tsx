@@ -33,6 +33,21 @@ describe('Profile', () => {
     await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
+  it('opens at the licences only for that one link', async () => {
+    pilot();
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Change this in Profile.' }));
+    const heading = screen.getByRole('heading', { name: 'Licences and ratings you hold' });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    // Out through the setup, which goes back to Progress without a tab.
+    fireEvent.click(screen.getByRole('button', { name: 'Or go through it all step by step.' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Finish later' }));
+    await screen.findByLabelText('Working on');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create profile' })[0]!);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.activeElement).not.toBe(screen.getByRole('heading', { name: 'Licences and ratings you hold' }));
+  });
+
   it('opens at the top from the tab', async () => {
     pilot();
     render(<App />);

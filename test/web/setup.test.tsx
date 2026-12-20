@@ -61,6 +61,14 @@ describe('the setup from a paper logbook', () => {
     expect(screen.getByText(/your last takeoffs and landings from the paper logbook go here too/)).toBeTruthy();
   });
 
+  it('moves the goal off a licence as soon as it’s ticked, however the setup is left', async () => {
+    render(<App />);
+    await open();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Private Pilot Licence — Aeroplane' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Finish later' }));
+    expect(((await screen.findByLabelText('Working on')) as HTMLSelectElement).value).toBe('night');
+  });
+
   it('keeps the pilot in the setup after the totals are saved, and lists them', async () => {
     render(<App />);
     await open();

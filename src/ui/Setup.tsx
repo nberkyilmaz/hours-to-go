@@ -61,14 +61,7 @@ export function Setup({ book, updateProfile, onAddTotals, onEdit, onAnswer, onAn
     else heading.current?.focus({ preventScroll: true });
   }, [step.id]);
 
-  const go = (to: StepId) => {
-    // Ticking the licence being worked on moves the goal on to the first one not held, as the first card did.
-    if (step.id === 'held' && profile.held[profile.focus] !== undefined) {
-      const next = GOALS.find((g) => profile.held[g.id] === undefined);
-      if (next) updateProfile((p) => ({ ...p, focus: next.id }));
-    }
-    setAt(to);
-  };
+  const go = (to: StepId) => setAt(to);
 
   const result = useMemo(() => evaluateGoal(goal, entries, profile), [goal, entries, profile]);
   const pplDate = profile.held.ppl?.date;
@@ -83,7 +76,7 @@ export function Setup({ book, updateProfile, onAddTotals, onEdit, onAnswer, onAn
       about = t('Tick each one, with the day it was issued. None yet? Go on to the next step.');
       body = (
         <>
-          <HeldList profile={profile} updateProfile={updateProfile} />
+          <HeldList profile={profile} updateProfile={updateProfile} moveGoal />
           {profile.held.ppl && !profile.held.ppl.date && <p className="hint">{t('Your PPL’s date matters: CPL training only counts from that day.')}</p>}
         </>
       );

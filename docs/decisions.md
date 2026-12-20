@@ -1178,7 +1178,9 @@ answered it (D70).
 - **Checked against each other.** No box at the PPL may be more than the same box now, and the time between them has
   to make sense on its own (cross-country no more than the time it's part of). What's wrong shows at the boxes at the
   PPL, since that's what was just typed. A line live under them says how much falls each side.
-- **The PPL's date can be given there**, when it's held with none: the split needs it.
+- **The PPL's date can be given there**, when it's held with none: the split needs it. It's saved with the totals,
+  not as it's typed: a date box holds a whole date from the first figure of the year, and the year 0002 would have
+  gone to Profile and closed the box. On Progress, where it's saved as typed, the box stays until it's left.
 - **Totals already saved with the nine boxes keep them**, shown as before. Nothing changes on its own.
 
 Turned down:

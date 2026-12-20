@@ -5,14 +5,19 @@ import { t } from '../i18n';
 
 type UpdateProfile = (fn: (p: Profile) => Profile) => unknown;
 
-/** The licences and ratings held, each with the day it was issued. In Profile and the setup (D74). */
-export function HeldList({ profile, updateProfile }: { profile: Profile; updateProfile: UpdateProfile }) {
+/**
+ * The licences and ratings held, each with the day it was issued. In Profile and the setup (D74). With `moveGoal`,
+ * ticking the one being worked on moves the goal on to the first not held, as the first card did: however the setup
+ * is left afterwards, Progress doesn't open on a licence already held.
+ */
+export function HeldList({ profile, updateProfile, moveGoal = false }: { profile: Profile; updateProfile: UpdateProfile; moveGoal?: boolean }) {
   const toggle = (id: GoalId, on: boolean) =>
     updateProfile((p) => {
       const held = { ...p.held };
       if (on) held[id] = { date: '' };
       else delete held[id];
-      return { ...p, held };
+      const next = moveGoal && on && p.focus === id ? GOALS.find((g) => held[g.id] === undefined) : undefined;
+      return { ...p, held, ...(next ? { focus: next.id } : {}) };
     });
   return (
     <ul className="held-list">

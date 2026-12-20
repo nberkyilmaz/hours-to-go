@@ -148,6 +148,12 @@ describe('the Progress screen', () => {
     expect(screen.getByRole('img', { name: '100% of the way there' })).toBeTruthy();
   });
 
+  it('keeps the box for the CPL’s start when no PPL is ticked, the only way to give one', async () => {
+    saveGuestLogbook({ ...emptyLogbook(), entries: [dual(20)], profile: { ...emptyLogbook().profile, focus: 'cpl' } });
+    render(<App />);
+    expect(await screen.findByLabelText('Count training from')).toBeTruthy();
+  });
+
   it('says the day CPL training counts from, and asks for a day only to count from another', async () => {
     saveGuestLogbook({ ...emptyLogbook(), entries: [dual(20)], profile: { ...emptyLogbook().profile, held: { ppl: { date: '2025-06-10' } }, focus: 'cpl' } });
     render(<App />);

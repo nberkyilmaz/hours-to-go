@@ -148,11 +148,19 @@ function FirstStep({ profile, onSetup, onDone }: { profile: Profile; onSetup: ()
 }
 
 /** Commercial training counts from this day, so it's asked where it's needed rather than left for Profile. */
-function PplDate({ profile, updateProfile }: { profile: Profile; updateProfile: UpdateProfile }) {
+function PplDate({ profile, updateProfile, onAnswer }: { profile: Profile; updateProfile: UpdateProfile; onAnswer: () => void }) {
   return (
     <label className="inline-field">
       <span>{t('When did you get your PPL?')}</span>
-      <input type="date" value={profile.held.ppl?.date ?? ''} onChange={(e) => updateProfile((p) => ({ ...p, held: { ...p.held, ppl: { date: e.target.value } } }))} />
+      <input
+        type="date"
+        max={today()}
+        value={profile.held.ppl?.date ?? ''}
+        onChange={(e) => {
+          onAnswer();
+          updateProfile((p) => ({ ...p, held: { ...p.held, ppl: { date: e.target.value } } }));
+        }}
+      />
     </label>
   );
 }
@@ -299,7 +307,11 @@ function GoalDetail({ result: r, progress, profile, updateProfile, pace, entries
   const pplDate = profile.held.ppl?.date;
   const fromPpl = goal.scope?.from === 'ppl' && pplDate !== undefined && !showAll;
   const afterPpl = fromPpl ? entries.filter((e) => asksAfterPpl(e, pplDate)) : [];
-  const pplUndated = fromPpl && pplDate === '';
+  // Asked while it has no date, and kept while it's being answered: a date box holds a whole date from the first figure
+  // of the year, and the box going then would leave the year 0002, or the 1st before the day is typed.
+  const [answeringPpl, setAnsweringPpl] = useState(false);
+  const pplUndated = fromPpl && (pplDate === '' || answeringPpl);
+  const answerPpl = () => setAnsweringPpl(true);
   const askAbove = !showAll && !caughtUp && entries.some((e) => e.forward) && (toCatch.length > 0 || afterPpl.length > 0 || pplUndated);
   const catching = new Set(toCatch.map((x) => x.req.id));
   const stays = (x: ReqResult) => !catching.has(x.req.id) && (showAll || !isDone(x) || pinned.has(x.req.id));
@@ -377,7 +389,7 @@ function GoalDetail({ result: r, progress, profile, updateProfile, pace, entries
           {askAbove && (
             <section className="catch-up" aria-labelledby="catch-up-title">
               <h2 id="catch-up-title">{t('A few things your hours can’t show')}</h2>
-              {pplUndated && <PplDate profile={profile} updateProfile={updateProfile} />}
+              {pplUndated && <PplDate profile={profile} updateProfile={updateProfile} onAnswer={answerPpl} />}
               {afterPpl.map((e) => (
                 <AfterPplQuestion key={e.id} entry={e} pplDate={pplDate ?? ''} onAnswer={onAnswer} onAnswerInForm={onAnswerInForm} />
               ))}
@@ -433,7 +445,7 @@ function GoalDetail({ result: r, progress, profile, updateProfile, pace, entries
           )}
 
           {r.scope && (
-            <ScopeControl result={r} profile={profile} updateProfile={updateProfile} askedAbove={askAbove}>
+            <ScopeControl result={r} profile={profile} updateProfile={updateProfile} askedAbove={askAbove} askPpl={pplUndated} onAnswerPpl={answerPpl}>
               {!askAbove && afterPpl.map((e) => <AfterPplQuestion key={e.id} entry={e} pplDate={pplDate ?? ''} onAnswer={onAnswer} onAnswerInForm={onAnswerInForm} />)}
             </ScopeControl>
           )}
@@ -521,7 +533,18 @@ function Gate({ gate: g }: { gate: GateResult }) {
   );
 }
 
-function ScopeControl({ result: r, profile, updateProfile, askedAbove, children }: { result: GoalResult; profile: Profile; updateProfile: UpdateProfile; askedAbove: boolean; children?: ReactNode }) {
+interface ScopeProps {
+  result: GoalResult;
+  profile: Profile;
+  updateProfile: UpdateProfile;
+  askedAbove: boolean;
+  /** Whether to ask the PPL's date, and what to say when it's being answered. */
+  askPpl: boolean;
+  onAnswerPpl: () => void;
+  children?: ReactNode;
+}
+
+function ScopeControl({ result: r, profile, updateProfile, askedAbove, askPpl, onAnswerPpl, children }: ScopeProps) {
   const id = r.goal.id;
   const override = profile.trainingStart[id] ?? '';
   // The CPL counts from the PPL's date, which is in Profile already: a second box with the same date in it read as a
@@ -541,9 +564,10 @@ function ScopeControl({ result: r, profile, updateProfile, askedAbove, children 
       <p>{r.goal.scope && t(r.goal.scope.label)}</p>
       {r.scope?.message && <p className="warn-text">{r.scope.message}</p>}
       {askedAbove && r.scope?.message && <p className="hint">{t('It’s asked above, under “A few things your hours can’t show”.')}</p>}
-      {r.goal.scope?.from === 'ppl' && profile.held.ppl && !profile.held.ppl.date && !askedAbove && <PplDate profile={profile} updateProfile={updateProfile} />}
+      {askPpl && !askedAbove && <PplDate profile={profile} updateProfile={updateProfile} onAnswer={onAnswerPpl} />}
       {children}
-      {!fromPpl || override || editing ? (
+      {/* With no PPL ticked there's no day to say, and the box is the only way to give one. */}
+      {!fromPpl || override || editing || (!start && !profile.held.ppl) ? (
         <>
           <label className="inline-field">
             <span>{t('Count training from')}</span>

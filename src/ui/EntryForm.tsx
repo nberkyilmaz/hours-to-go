@@ -139,6 +139,10 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
   // "Some of it": the totals on the page of the PPL flight test, which become a line of their own (D73).
   const [pplText, setPplText] = useState<ColumnText>(() => columnText(blankEntry(true)));
   const [pplLineDate, setPplLineDate] = useState(pplDate ?? '');
+  // The PPL's date when it has none yet, kept here until the totals are saved: a date box has a whole date in it after
+  // the first figure of the year, and saving each one would leave the year 0002 in Profile.
+  const [pplIssued, setPplIssued] = useState('');
+  const issued = pplDate || pplIssued;
   const [pplLineId] = useState(newId);
   const [errors, setErrors] = useState<EntryErrors>({});
   const [saving, setSaving] = useState(false);
@@ -154,7 +158,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
   const inHistory = useRef(false);
   const opener = useRef<HTMLElement | null>(null);
 
-  const typed = JSON.stringify({ entry, text, soloAnswer, soloText, soloLandings, afterAnswer, afterText, pplText, pplLineDate });
+  const typed = JSON.stringify({ entry, text, soloAnswer, soloText, soloLandings, afterAnswer, afterText, pplText, pplLineDate, pplIssued });
   const [opened] = useState(typed);
   const changed = useRef(false);
   changed.current = typed !== opened;
@@ -324,7 +328,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
 
   /** The totals at the PPL as the boxes stand, and the two lines they make with the totals now (D73). */
   const split = (now: Entry) => {
-    const atPpl = blankEntry(true, pplLineDate);
+    const atPpl = blankEntry(true, pplLineDate || pplIssued);
     atPpl.id = pplLineId;
     const bad: EntryErrors = {};
     for (const c of TIME_COLUMNS) {
@@ -337,7 +341,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
       if (n === null) bad[`ppl.${c}`] = t('A whole number.');
       atPpl[c] = n ?? 0;
     }
-    return { ...splitAtPpl(now, atPpl, pplDate ?? ''), atPpl, bad };
+    return { ...splitAtPpl(now, atPpl, issued ?? ''), atPpl, bad };
   };
 
   const { line: whole } = build();
@@ -363,7 +367,11 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
     const errs: EntryErrors = { ...bad };
     const parted = splitting ? split(now) : null;
     const line = parted ? parted.since : now;
-    if (parted) Object.assign(errs, splitErrors(now, parted.atPpl, parted.since, parted.bad, pplDate ?? ''));
+    if (parted) Object.assign(errs, splitErrors(now, parted.atPpl, parted.since, parted.bad, issued ?? ''));
+    if (parted && pplDate === '' && pplIssued) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(pplIssued) || pplIssued > today() || pplIssued < '1950-01-01') errs.pplIssued = t('Enter a date.');
+      else if (pplIssued > now.date) errs.pplIssued = t('That’s after the date of these totals, so none of them came after your PPL: pick None of it.');
+    }
     if (askSolo && !soloAnswer) errs.soloAnswer = t('Pick one, so the solo requirements count the right time.');
     if (askLandings && soloLandings.trim() === '') errs.soloNightLandings = t('Enter how many were solo (0 if none).');
     if (askAfterPpl && !afterAnswer) errs.afterAnswer = t('Pick one, so the CPL counts only what came after your PPL.');
@@ -385,6 +393,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
       if (found.length > 0) return;
     }
     setSaving(true);
+    if (parted && pplDate === '' && pplIssued) onPplDate?.(pplIssued);
     const ok = await onSave(line, parted?.before);
     setSaving(false);
     if (ok) leave();
@@ -761,18 +770,15 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
                         {t('Copy the “total to date” from the page where you passed your PPL flight test, box for box. It’s kept as a line of its own, and the rest as a second line from your PPL on, which is what the CPL counts.')}
                       </p>
                       {pplDate === '' && onPplDate && (
-                        <Field id="f-ppl-issued" label={t('When did you get your PPL?')} error={errors.pplDate && !pplLineDate ? errors.pplDate : undefined}>
+                        <Field id="f-ppl-issued" label={t('When did you get your PPL?')} error={errors.pplIssued}>
                           <input
                             id="f-ppl-issued"
                             type="date"
                             max={today()}
-                            onChange={(e) => {
-                              const date = e.target.value;
-                              if (date) {
-                                onPplDate(date);
-                                setPplLineDate((was) => was || date);
-                              }
-                            }}
+                            value={pplIssued}
+                            onChange={(e) => setPplIssued(e.target.value)}
+                            aria-invalid={errors.pplIssued ? true : undefined}
+                            aria-describedby={errors.pplIssued ? 'f-ppl-issued-err' : undefined}
                           />
                         </Field>
                       )}
@@ -781,7 +787,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
                           id="f-ppl-line"
                           type="date"
                           max={entry.date}
-                          value={pplLineDate}
+                          value={pplLineDate || pplIssued}
                           onChange={(e) => setPplLineDate(e.target.value)}
                           aria-invalid={errors.pplDate ? true : undefined}
                           aria-describedby={errors.pplDate ? 'f-ppl-line-err' : undefined}
@@ -1027,6 +1033,9 @@ function ColumnInputs({
  * What's wrong with paper totals split at the PPL (D73): the totals at the PPL more than the totals now, or the time
  * between them that can't be. All of it shows at the boxes of the totals at the PPL, since that's what was just typed.
  */
+/** The boxes the totals at the PPL have: only these can show an error of their own. */
+const PPL_BOXES: ReadonlySet<string> = new Set([...TIME_COLUMNS, ...COUNT_COLUMNS]);
+
 function splitErrors(now: Entry, atPpl: Entry, since: Entry, bad: EntryErrors, pplDate: string): EntryErrors {
   const err: EntryErrors = { ...bad };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(atPpl.date)) err.pplDate = t('Enter a date.');
@@ -1046,7 +1055,7 @@ function splitErrors(now: Entry, atPpl: Entry, since: Entry, bad: EntryErrors, p
   }
   if (over) return err;
   for (const [k, v] of Object.entries(validateEntry(atPpl))) {
-    if (k in now && !err[`ppl.${k as Column}`]) err[`ppl.${k as Column}`] = v;
+    if (PPL_BOXES.has(k) && !err[`ppl.${k as Column}`]) err[`ppl.${k as Column}`] = v;
   }
   const after = derive(since);
   if (after.total + since.ftd === 0) {
@@ -1054,8 +1063,11 @@ function splitErrors(now: Entry, atPpl: Entry, since: Entry, bad: EntryErrors, p
     return err;
   }
   for (const [k, v] of Object.entries(validateEntry(since))) {
+    // The time check is the one just above; the date is the totals' own.
     if (k === 'time' || k === 'date') continue;
-    const key = (k in now ? `ppl.${k}` : k) as keyof EntryErrors;
+    // A box of the totals shows it at the same box at the PPL, which is what was just typed; anything else, such as
+    // the solo night landings, at its own question about the time since.
+    const key = (PPL_BOXES.has(k) ? `ppl.${k}` : k) as keyof EntryErrors;
     if (!err[key]) err[key] = t('Since your PPL: {problem}', { problem: v });
   }
   return err;
