@@ -135,6 +135,9 @@ requirement reads from these, never from raw columns.
 
 `afterPplPart(entry, pplDate)` returns the part of a line flown after the PPL: the whole flight
 (or `null` if dated before), or for paper totals a synthetic line built from the `after` answers.
+Those nine answers are only kept for totals saved with them: "Some of it" now splits the totals in
+two with `splitAtPpl(now, atPpl, pplDate)` (D73), a line up to the PPL (`afterPpl: 'none'`, its PIC
+all solo) and a line since (`'all'`), so the CPL counts by date.
 
 ### Profile (`src/model/profile.ts`)
 

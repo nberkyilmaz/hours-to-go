@@ -332,24 +332,47 @@ export function App() {
   const editEntry = (entry: Entry) =>
     setDraft({ entry, isNew: false, layout: entry.forward ? 'forward' : isFtdOnly(entry) ? 'ftd' : 'flight' });
 
-  const saveEntry = async (entry: Entry) => {
+  /** `before` is the line up to the PPL, when paper totals were split there (D73): it goes in first, and out with the rest. */
+  const saveEntry = async (entry: Entry, before?: Entry) => {
     const isNew = draft?.isNew === true;
-    const flown = isNew ? momentOf(goalById(lb.book.profile.focus), entries, entry, lb.book.profile, today()) : null;
+    const original = draft?.entry;
+    const flown = isNew ? momentOf(goalById(lb.book.profile.focus), before ? [...entries, before] : entries, entry, lb.book.profile, today()) : null;
+    if (before && !(await lb.saveEntry(before))) return null;
     const ok = await lb.saveEntry(entry);
     if (ok && draft?.clockTime) stopClock();
+    if (ok && before && !isNew && original) {
+      setToast({
+        text: (
+          <strong>
+            {t('Split in two: {before} h up to your PPL, {since} h since.', { before: formatHours(derive(before).total), since: formatHours(derive(entry).total) })}
+          </strong>
+        ),
+        undo: () => {
+          void lb.removeEntry(before.id);
+          void lb.saveEntry(original);
+        },
+        progress: false,
+      });
+      return ok;
+    }
     if (ok && isNew) {
       const d = derive(entry);
       if (entry.forward) {
+        const hours = d.total + (before ? derive(before).total : 0) || entry.ftd;
         // Flown long ago, so there's nothing to celebrate today; what it did shows on Progress.
         setToast({
           text: (
             <>
-              <strong>{formatHours(d.total || entry.ftd)}{' '}{t('h added from your paper logbook.')}</strong>
+              <strong>{formatHours(hours)}{' '}{t('h added from your paper logbook.')}</strong>
+              {before && ` ${t('In two lines: up to your PPL, and since.')}`}
               {flown && !flown.complete && ` ${t('{goal}: {now} h to go.', { goal: flown.short, now: formatHoursUp(flown.now) })}`}
               {flown?.complete && ` ${t('Every {goal} requirement is met.', { goal: flown.short })}`}
             </>
           ),
-          undo: () => void lb.removeEntry(entry.id),
+          undo: () => {
+            void lb.removeEntry(entry.id);
+            if (before) void lb.removeEntry(before.id);
+          },
           progress: false,
         });
         setTab('progress');
@@ -609,6 +632,7 @@ export function App() {
           suggestions={suggestions}
           pplDate={book.profile.held.ppl?.date}
           onSave={saveEntry}
+          onPplDate={(date) => lb.updateProfile((p) => ({ ...p, held: { ...p.held, ppl: { date } } }))}
           onDelete={draft.isNew ? undefined : () => deleteEntry(draft.entry)}
           onLogAgain={draft.isNew || draft.entry.forward ? undefined : () => logAgain(draft.entry)}
           clockTime={draft.clockTime}

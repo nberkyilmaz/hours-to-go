@@ -9,13 +9,16 @@ import {
   TIME_COLUMNS,
   asksSoloNightLandings,
   blankBreakdown,
+  blankEntry,
   dateText,
   derive,
   doubtsAbout,
   durationText,
   formatHours,
   isTimeColumn,
+  newId,
   parseDuration,
+  splitAtPpl,
   today,
   validateEntry,
   type AfterPplField,
@@ -44,8 +47,13 @@ interface Props {
   suggestions: Suggestions;
   /** The PPL issue date: '' when held but undated, undefined when no PPL is held. */
   pplDate: string | undefined;
-  /** Resolves true once saved; the form stays open otherwise. */
-  onSave: (entry: Entry) => Promise<true | null>;
+  /**
+   * Resolves true once saved; the form stays open otherwise. `before` is the line up to the PPL, when paper totals are
+   * split there (D73).
+   */
+  onSave: (entry: Entry, before?: Entry) => Promise<true | null>;
+  /** Sets the PPL's issue date, when it's held with none and the totals are split there. */
+  onPplDate?: ((date: string) => void) | undefined;
   onClose: () => void;
   /** Only for a line already logged. */
   onDelete?: (() => void) | undefined;
@@ -96,9 +104,11 @@ const TITLE: Record<FormLayout, { add: string; edit: string; discard: string }> 
 /** Reads a box; null when it isn't a number of the right kind. */
 const readCount = (s: string) => (s.trim() === '' ? 0 : /^\d+$/.test(s.trim()) ? Number(s.trim()) : null);
 
-export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave, onClose, onDelete, onLogAgain, clockTime, onStartClock, askAfterPpl: openAtAfterPpl = false }: Props) {
+export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave, onPplDate, onClose, onDelete, onLogAgain, clockTime, onStartClock, askAfterPpl: openAtAfterPpl = false }: Props) {
   const legacy = initial.forward && !initial.breakdown;
   const b0 = initial.breakdown ?? blankBreakdown();
+  // Saved with the nine boxes, before totals could be split at the PPL (D73): they stay as they were.
+  const nineBoxes = b0.afterPpl === 'some';
   const [entry, setEntry] = useState<Entry>(initial);
   // Null is the paper columns: a flight that doesn't fit the quick form opens there.
   const [quick, setQuick] = useState<Quick | null>(() => {
@@ -126,6 +136,10 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
     for (const f of AFTER_PPL_FIELDS) t[f] = f === 'soloNightLandings' ? countText(b0.after[f]) : durationText(b0.after[f]);
     return t;
   });
+  // "Some of it": the totals on the page of the PPL flight test, which become a line of their own (D73).
+  const [pplText, setPplText] = useState<ColumnText>(() => columnText(blankEntry(true)));
+  const [pplLineDate, setPplLineDate] = useState(pplDate ?? '');
+  const [pplLineId] = useState(newId);
   const [errors, setErrors] = useState<EntryErrors>({});
   const [saving, setSaving] = useState(false);
   const [showMulti, setShowMulti] = useState(() => MULTI.some((g) => g.columns.some((c) => initial[c] > 0)));
@@ -140,7 +154,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
   const inHistory = useRef(false);
   const opener = useRef<HTMLElement | null>(null);
 
-  const typed = JSON.stringify({ entry, text, soloAnswer, soloText, soloLandings, afterAnswer, afterText });
+  const typed = JSON.stringify({ entry, text, soloAnswer, soloText, soloLandings, afterAnswer, afterText, pplText, pplLineDate });
   const [opened] = useState(typed);
   const changed = useRef(false);
   changed.current = typed !== opened;
@@ -191,7 +205,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
       // Only the form's body scrolls: scrollIntoView would move the whole sheet, Cancel with it.
       const b = body.current;
       if (b) b.scrollTop += question.getBoundingClientRect().top - b.getBoundingClientRect().top - 8;
-      d.querySelector<HTMLElement>('#f-after-dual')?.focus({ preventScroll: true });
+      d.querySelector<HTMLElement>('#f-ppl-issued, #p-seDayDual, #f-after-dual')?.focus({ preventScroll: true });
       return;
     }
     // The quick form starts at the time, the one thing that's always needed.
@@ -254,6 +268,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
 
   const set = <K extends keyof Entry>(k: K, v: Entry[K]) => setEntry((e) => ({ ...e, [k]: v }));
   const setColumn = (c: Column, v: string) => setText((t) => ({ ...t, [c]: v }));
+  const setPplColumn = (c: Column, v: string) => setPplText((t) => ({ ...t, [c]: v }));
   const changeQuick = (next: Partial<Quick>) => {
     if (!quick) return;
     const q = { ...quick, ...next };
@@ -307,27 +322,54 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
     return { line, bad };
   };
 
-  const { line: preview } = build();
+  /** The totals at the PPL as the boxes stand, and the two lines they make with the totals now (D73). */
+  const split = (now: Entry) => {
+    const atPpl = blankEntry(true, pplLineDate);
+    atPpl.id = pplLineId;
+    const bad: EntryErrors = {};
+    for (const c of TIME_COLUMNS) {
+      const m = parseDuration(pplText[c]);
+      if (m === null) bad[`ppl.${c}`] = 'Hours, like 1.3 or 1:18.';
+      atPpl[c] = m ?? 0;
+    }
+    for (const c of COUNT_COLUMNS) {
+      const n = readCount(pplText[c]);
+      if (n === null) bad[`ppl.${c}`] = t('A whole number.');
+      atPpl[c] = n ?? 0;
+    }
+    return { ...splitAtPpl(now, atPpl, pplDate ?? ''), atPpl, bad };
+  };
+
+  const { line: whole } = build();
+  const wholeTotal = derive(whole).total + whole.ftd;
+  const askAfterPpl = forward && pplDate !== undefined && (pplDate === '' || entry.date >= pplDate) && wholeTotal > 0;
+  const splitting = askAfterPpl && afterAnswer === 'some' && !nineBoxes;
+  const parts = splitting ? split(whole) : null;
+  // Split, the questions about solo time are about the time since the PPL: before it, PIC time was all solo.
+  const preview = parts ? parts.since : whole;
   const d = derive(preview);
   const askSolo = forward && d.pic > 0;
   const askLandings = asksSoloNightLandings(preview);
-  const askAfterPpl = forward && pplDate !== undefined && (pplDate === '' || entry.date >= pplDate) && d.total + preview.ftd > 0;
 
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
-    const { line, bad } = build();
-    if (forward && line.breakdown) {
+    const { line: now, bad } = build();
+    if (forward && now.breakdown) {
       // A question that doesn't apply to these totals has no answer to keep.
-      if (!askSolo) line.breakdown.solo = null;
-      if (!askAfterPpl) line.breakdown.afterPpl = null;
+      if (!askSolo) now.breakdown.solo = null;
+      if (!askAfterPpl) now.breakdown.afterPpl = null;
     }
-    if (!askLandings) line.soloNightLandings = 0;
+    if (!askLandings) now.soloNightLandings = 0;
     const errs: EntryErrors = { ...bad };
+    const parted = splitting ? split(now) : null;
+    const line = parted ? parted.since : now;
+    if (parted) Object.assign(errs, splitErrors(now, parted.atPpl, parted.since, parted.bad, pplDate ?? ''));
     if (askSolo && !soloAnswer) errs.soloAnswer = t('Pick one, so the solo requirements count the right time.');
     if (askLandings && soloLandings.trim() === '') errs.soloNightLandings = t('Enter how many were solo (0 if none).');
     if (askAfterPpl && !afterAnswer) errs.afterAnswer = t('Pick one, so the CPL counts only what came after your PPL.');
     if (quick && !quick.kind) errs.time = t('Choose Dual, Solo or PIC, and enter the time.');
-    const all = { ...validateEntry(line), ...errs };
+    // Split, what's wrong with the time since shows at the totals at the PPL, where it comes from.
+    const all = { ...(parted ? validateEntry(now) : validateEntry(line)), ...errs };
     setErrors(all);
     if (Object.keys(all).length > 0) {
       if (MULTI.some((g) => g.columns.some((c) => all[c]))) setShowMulti(true);
@@ -343,12 +385,15 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
       if (found.length > 0) return;
     }
     setSaving(true);
-    const ok = await onSave(line);
+    const ok = await onSave(line, parted?.before);
     setSaving(false);
     if (ok) leave();
   };
 
-  const groupInputs = (g: ColumnGroup) => <ColumnInputs key={g.title} group={g} text={text} errors={errors} onChange={setColumn} />;
+  const groupInputs = (g: ColumnGroup) => <ColumnInputs key={g.title} group={g} text={text} errorOf={(c) => errors[c]} onChange={setColumn} />;
+  const pplInputs = (g: ColumnGroup) => (
+    <ColumnInputs key={g.title} prefix="p" srPrefix={t('At your PPL: ')} group={g} text={pplText} errorOf={(c) => errors[`ppl.${c}`]} onChange={setPplColumn} />
+  );
 
   const landingsQuestion = askLandings && (
     <Field id="f-solo-ldg" label={t('How many of the {n} night takeoffs & landings were solo?', { n: preview.nightLandings })} error={errors.soloNightLandings}>
@@ -644,7 +689,11 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
               {askSolo && (
                 <Question
                   name="solo"
-                  legend={t('How much of your {hours} h of PIC time was solo, with nobody else on board?', { hours: formatHours(d.pic) })}
+                  legend={
+                    splitting
+                      ? t('How much of your {hours} h of PIC time since your PPL was solo, with nobody else on board?', { hours: formatHours(d.pic) })
+                      : t('How much of your {hours} h of PIC time was solo, with nobody else on board?', { hours: formatHours(d.pic) })
+                  }
                   value={soloAnswer}
                   onChange={setSoloAnswer}
                   labels={{ all: t('All of it'), none: t('None of it'), some: t('Some of it') }}
@@ -681,12 +730,12 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
                   legend={pplDate ? t('How much of these totals did you fly after your PPL was issued ({date})?', { date: dateText(pplDate) }) : t('How much of these totals did you fly after your PPL was issued?')}
                   value={afterAnswer}
                   onChange={setAfterAnswer}
-                  labels={{ none: t('None of it'), all: t('All of it'), some: t('Some of it') }}
+                  labels={{ none: t('None of it'), all: t('All of it'), some: nineBoxes ? t('Some of it') : t('Some: it goes past my PPL') }}
                   order={['none', 'all', 'some']}
                   error={errors.afterAnswer}
                   hint={t("Only the CPL needs this: its 65 h of training must come after the PPL. The night rating and IFR count everything.")}
                 >
-                  {afterAnswer === 'some' && (
+                  {afterAnswer === 'some' && nineBoxes && (
                     <>
                       <p className="hint">
                         {t('Tip: take the “total to date” on the page where you passed your PPL flight test away from today’s. Leave a box blank for none.')}
@@ -706,6 +755,53 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
                         ))}
                       </div>
                     </>
+                  )}
+                  {splitting && (
+                    <div className="ppl-split">
+                      <p className="hint">
+                        {t('Copy the “total to date” from the page where you passed your PPL flight test, box for box. It’s kept as a line of its own, and the rest as a second line from your PPL on, which is what the CPL counts.')}
+                      </p>
+                      {pplDate === '' && onPplDate && (
+                        <Field id="f-ppl-issued" label={t('When did you get your PPL?')} error={errors.pplDate && !pplLineDate ? errors.pplDate : undefined}>
+                          <input
+                            id="f-ppl-issued"
+                            type="date"
+                            max={today()}
+                            onChange={(e) => {
+                              const date = e.target.value;
+                              if (date) {
+                                onPplDate(date);
+                                setPplLineDate((was) => was || date);
+                              }
+                            }}
+                          />
+                        </Field>
+                      )}
+                      <Field id="f-ppl-line" label={t('Date of the last flight in those totals')} error={errors.pplDate}>
+                        <input
+                          id="f-ppl-line"
+                          type="date"
+                          max={entry.date}
+                          value={pplLineDate}
+                          onChange={(e) => setPplLineDate(e.target.value)}
+                          aria-invalid={errors.pplDate ? true : undefined}
+                          aria-describedby={errors.pplDate ? 'f-ppl-line-err' : undefined}
+                        />
+                      </Field>
+                      {errors['ppl.time'] && <p className="field-error">{errors['ppl.time']}</p>}
+                      <div className="col-groups">{SINGLE.map(pplInputs)}</div>
+                      {showMulti && <div className="col-groups">{MULTI.map(pplInputs)}</div>}
+                      <div className="col-groups">{XC.map(pplInputs)}</div>
+                      <div className="col-groups">
+                        {pplInputs(INSTRUMENT)}
+                        {pplInputs(LANDINGS)}
+                      </div>
+                      {parts && derive(parts.atPpl).total > 0 && (
+                        <p className="split-sum" role="status">
+                          {t('Up to your PPL: {before} h. Since: {since} h, which the CPL counts.', { before: formatHours(derive(parts.atPpl).total), since: formatHours(Math.max(0, derive(parts.since).total)) })}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </Question>
               )}
@@ -759,7 +855,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
               )}
               {!ftd && !quick && (
                 <span className="line-total">
-                  {t('Flight time on this line:')}{' '}<strong>{formatHours(FLIGHT_COLUMNS.reduce((t, c) => t + preview[c], 0))}{' '}{t('h')}</strong>
+                  {t('Flight time on this line:')}{' '}<strong>{formatHours(FLIGHT_COLUMNS.reduce((t, c) => t + whole[c], 0))}{' '}{t('h')}</strong>
                 </span>
               )}
               <button type="submit" className="btn primary" disabled={saving}>
@@ -875,47 +971,95 @@ function SmallInput({
 function ColumnInputs({
   group,
   text,
-  errors,
+  errorOf,
   onChange,
+  prefix = 'f',
+  srPrefix = '',
 }: {
   group: ColumnGroup;
   text: ColumnText;
-  errors: EntryErrors;
+  errorOf: (c: Column) => string | undefined;
   onChange: (c: Column, v: string) => void;
+  /** Ids are `{prefix}-{column}`: the totals at the PPL have boxes of their own (D73). */
+  prefix?: string;
+  srPrefix?: string;
 }) {
   return (
     <fieldset className="col-group">
       <legend>{t(group.title)}</legend>
       <div className="col-inputs" style={{ gridTemplateColumns: `repeat(${group.columns.length}, minmax(0, 1fr))` }}>
         {group.columns.map((c) => (
-          <div key={c} className={`field compact${errors[c] ? ' has-error' : ''}`}>
-            <label htmlFor={`f-${c}`}>
-              <span className="sr-only">{t(group.title)} </span>
+          <div key={c} className={`field compact${errorOf(c) ? ' has-error' : ''}`}>
+            <label htmlFor={`${prefix}-${c}`}>
+              <span className="sr-only">
+                {srPrefix}
+                {t(group.title)}{' '}
+              </span>
               {t(COLUMN_LABEL[c])}
             </label>
             <input
-              id={`f-${c}`}
+              id={`${prefix}-${c}`}
               inputMode={isTimeColumn(c) ? 'decimal' : 'numeric'}
               placeholder={isTimeColumn(c) ? decimal('0.0') : '0'}
               autoComplete="off"
               value={text[c]}
               onChange={(e) => onChange(c, e.target.value)}
-              aria-invalid={errors[c] ? true : undefined}
-              aria-describedby={errors[c] ? `f-${c}-err` : undefined}
+              aria-invalid={errorOf(c) ? true : undefined}
+              aria-describedby={errorOf(c) ? `${prefix}-${c}-err` : undefined}
             />
           </div>
         ))}
       </div>
-      {group.columns.map(
-        (c) =>
-          errors[c] && (
-            <p key={c} className="field-error" id={`f-${c}-err`}>
-              {errors[c]}
+      {group.columns.map((c) => {
+        const error = errorOf(c);
+        return (
+          error && (
+            <p key={c} className="field-error" id={`${prefix}-${c}-err`}>
+              {error}
             </p>
-          ),
-      )}
+          )
+        );
+      })}
     </fieldset>
   );
+}
+
+/**
+ * What's wrong with paper totals split at the PPL (D73): the totals at the PPL more than the totals now, or the time
+ * between them that can't be. All of it shows at the boxes of the totals at the PPL, since that's what was just typed.
+ */
+function splitErrors(now: Entry, atPpl: Entry, since: Entry, bad: EntryErrors, pplDate: string): EntryErrors {
+  const err: EntryErrors = { ...bad };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(atPpl.date)) err.pplDate = t('Enter a date.');
+  else if (atPpl.date > now.date) err.pplDate = t('That’s after the date of your totals now.');
+  else if (pplDate && atPpl.date > pplDate) err.pplDate = t('That’s after your PPL was issued, {date}.', { date: dateText(pplDate) });
+  const before = derive(atPpl);
+  if (before.total + atPpl.ftd === 0) {
+    err['ppl.time'] = t('Copy the totals from the page of your PPL flight test here, or pick None or All.');
+    return err;
+  }
+  let over = false;
+  for (const c of [...TIME_COLUMNS, ...COUNT_COLUMNS]) {
+    if (atPpl[c] > now[c] && !err[`ppl.${c}`]) {
+      err[`ppl.${c}`] = t('More than in your totals now.');
+      over = true;
+    }
+  }
+  if (over) return err;
+  for (const [k, v] of Object.entries(validateEntry(atPpl))) {
+    if (k in now && !err[`ppl.${k as Column}`]) err[`ppl.${k as Column}`] = v;
+  }
+  const after = derive(since);
+  if (after.total + since.ftd === 0) {
+    err['ppl.time'] = t('These are the same as your totals now. If you flew nothing after your PPL, pick None of it.');
+    return err;
+  }
+  for (const [k, v] of Object.entries(validateEntry(since))) {
+    if (k === 'time' || k === 'date') continue;
+    const key = (k in now ? `ppl.${k}` : k) as keyof EntryErrors;
+    if (!err[key]) err[key] = t('Since your PPL: {problem}', { problem: v });
+  }
+  return err;
 }
 
 /**

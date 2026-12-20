@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { afterPplPart, derive, formatHours, formatHoursUp, parseDuration, validateEntry } from '../../src/model/entry';
+import { afterPplPart, derive, formatHours, formatHoursUp, parseDuration, splitAtPpl, validateEntry } from '../../src/model/entry';
+import { evaluateGoal, flatten } from '../../src/rules/evaluate';
+import { goalById } from '../../src/rules/goals';
 import { mergeLogbooks, parseLogbook } from '../../src/model/store';
 import { line, profile, totals } from './fixtures';
 
@@ -100,6 +102,35 @@ describe('paper totals and their questions', () => {
     const whole = answered('all');
     expect(afterPplPart(whole, '2025-05-01')).toBe(whole);
     expect(afterPplPart(t, '2026-10-01')).toBeNull();
+  });
+
+  describe('split at the PPL (D73)', () => {
+    const now = totals('2026-09-30', { seDayDual: 60, seNightDual: 6, seDayPic: 50, seNightPic: 4, xcDayPic: 20 }, { solo: 'some', soloDay: 12, soloNight: 2, soloXc: 6 }, { id: 'now', nightLandings: 20, soloNightLandings: 8, aircraft: 'C172' });
+    const atPpl = line('2024-05-01', { seDayDual: 40, seDayPic: 14, xcDayPic: 6 }, { forward: true, id: 'ppl' });
+    const { before, since } = splitAtPpl(now, atPpl, '2024-05-01');
+
+    it('keeps the totals at the PPL as a line of their own, all PIC solo, all before', () => {
+      expect(before).toMatchObject({ id: 'ppl', date: '2024-05-01', forward: true, aircraft: 'C172', solo: false });
+      expect(before.breakdown).toMatchObject({ solo: 'all', afterPpl: 'none' });
+      expect(derive(before)).toMatchObject({ dual: 40 * 60, solo: 14 * 60, soloXc: 6 * 60 });
+      expect(afterPplPart(before, '2024-05-01')).toBeNull();
+    });
+
+    it('makes the rest a line from the PPL on, with the answers about solo time', () => {
+      expect(since).toMatchObject({ id: 'now', date: '2026-09-30', seDayDual: 20 * 60, seNightDual: 6 * 60, seDayPic: 36 * 60, seNightPic: 4 * 60, xcDayPic: 14 * 60 });
+      expect(since.breakdown).toMatchObject({ solo: 'some', afterPpl: 'all' });
+      expect(derive(since)).toMatchObject({ solo: 14 * 60, soloNight: 2 * 60, soloXc: 6 * 60, soloNightLandings: 8 });
+      expect(afterPplPart(since, '2024-05-01')).toBe(since);
+      expect(validateEntry(since)).toEqual({});
+    });
+
+    it('lets the CPL count only the second line, and everything else both', () => {
+      const p = { ...profile(), held: { ppl: { date: '2024-05-01' } } };
+      const reqs = flatten(evaluateGoal(goalById('cpl'), [before, since], p, '2026-10-01').sections.flatMap((s) => s.results));
+      const have = (id: string) => reqs.find((r) => r.req.id === id)!.have;
+      expect(have('cpl-dual')).toBe(26 * 60);
+      expect(have('cpl-total')).toBe(120 * 60);
+    });
   });
 
   it('won’t take answers bigger than the totals', () => {

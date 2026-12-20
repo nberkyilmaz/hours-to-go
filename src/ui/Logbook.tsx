@@ -255,6 +255,9 @@ export function LogbookView({ entries, onNew, onEdit }: Props) {
                       <span className="c-aircraft">
                         {[e.aircraft, e.registration].filter(Boolean).join(' ') || (e.forward ? t('All types') : <span className="muted">{t('Aircraft not entered')}</span>)}
                         {e.forward && <span className="badge">{t('Brought forward')}</span>}
+                        {/* Totals split at the PPL (D73): which side of it each line is. */}
+                        {e.forward && e.breakdown?.afterPpl === 'none' && <span className="badge">{t('Before PPL')}</span>}
+                        {e.forward && e.breakdown?.afterPpl === 'all' && <span className="badge">{t('After PPL')}</span>}
                         {e.solo && <span className="badge">{t('Solo')}</span>}
                         {d.multi > 0 && <span className="badge">{t('ME')}</span>}
                       </span>

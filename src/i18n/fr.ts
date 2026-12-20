@@ -308,6 +308,26 @@ const RAW: Record<string, string> = {
   'How much of your {hours} h of PIC time was solo, with nobody else on board?': 'Quelle part de vos {hours} h de commandant de bord était en solo, sans personne d’autre à bord?',
   'None of it': 'Aucune',
   'Some of it': 'Une partie',
+  // Paper totals split at the PPL (D73)
+  'Some: it goes past my PPL': 'Une partie : ils vont au-delà de ma PPL',
+  'Copy the “total to date” from the page where you passed your PPL flight test, box for box. It’s kept as a line of its own, and the rest as a second line from your PPL on, which is what the CPL counts.':
+    'Copiez le « total à ce jour » de la page où vous avez réussi votre test en vol PPL, case par case. Il est gardé comme une ligne à part, et le reste comme une deuxième ligne à partir de votre PPL, qui est ce que compte la CPL.',
+  'Date of the last flight in those totals': 'Date du dernier vol compris dans ces totaux-là',
+  'Up to your PPL: {before} h. Since: {since} h, which the CPL counts.': 'Jusqu’à votre PPL : {before} h. Depuis : {since} h, que compte la CPL.',
+  'At your PPL: ': 'À votre PPL : ',
+  'How much of your {hours} h of PIC time since your PPL was solo, with nobody else on board?':
+    'Quelle part de vos {hours} h de commandant de bord depuis votre PPL était en solo, sans personne d’autre à bord?',
+  'That’s after the date of your totals now.': 'C’est après la date de vos totaux actuels.',
+  'That’s after your PPL was issued, {date}.': 'C’est après la délivrance de votre PPL, le {date}.',
+  'Copy the totals from the page of your PPL flight test here, or pick None or All.': 'Copiez ici les totaux de la page de votre test en vol PPL, ou choisissez Aucune ou En totalité.',
+  'More than in your totals now.': 'Plus que dans vos totaux actuels.',
+  'These are the same as your totals now. If you flew nothing after your PPL, pick None of it.':
+    'Ce sont les mêmes que vos totaux actuels. Si vous n’avez pas volé après votre PPL, choisissez Aucune.',
+  'Since your PPL: {problem}': 'Depuis votre PPL : {problem}',
+  'Split in two: {before} h up to your PPL, {since} h since.': 'Séparés en deux : {before} h jusqu’à votre PPL, {since} h depuis.',
+  'In two lines: up to your PPL, and since.': 'En deux lignes : jusqu’à votre PPL, et depuis.',
+  'Before PPL': 'Avant la PPL',
+  'After PPL': 'Après la PPL',
   'Solo by day': 'Solo de jour',
   'Solo at night': 'Solo de nuit',
   'Solo cross-country': 'Vol-voyage en solo',

@@ -1160,6 +1160,31 @@ Turned down:
 - **Failing once a week instead of every night.** Fewer emails, still none of them saying what to do.
 - **Reading the Internet Archive's copy.** It has no copy since 2026-12-08.
 
+### D73. Paper totals split at the PPL
+The CPL counts only training after the PPL (421.30(4)(a)(ii)), and paper totals have no dates inside them. D11 asked
+how much of them came after it, and for "Some of it" nine boxes worked out by hand: dual, dual at night, dual night
+cross-country and so on, each one a subtraction the pilot had to do from two pages of the logbook. The owner never
+answered it (D70).
+
+- **"Some: it goes past my PPL" asks for the page instead.** The "total to date" on the page of the PPL flight test,
+  copied box for box like the totals now. It's what the logbook already shows, so there's nothing to work out.
+- **Two lines are saved.** The totals at the PPL become a line of their own, dated by default the day the PPL was
+  issued, and the rest a second line from the PPL on, keeping the first line's id. Each is all on one side of the PPL
+  (`afterPpl` `'none'` and `'all'`), so the CPL counts by date like any flight, and the logbook marks them "Before PPL"
+  and "After PPL".
+- **Before the PPL, PIC time was solo.** A student pilot permit carries no passengers, so the first line's PIC is all
+  solo and the solo question is asked only about the time since. Its solo night landings count as none where it also
+  had night dual, which the paper log can't tell apart: the safe side.
+- **Checked against each other.** No box at the PPL may be more than the same box now, and the time between them has
+  to make sense on its own (cross-country no more than the time it's part of). What's wrong shows at the boxes at the
+  PPL, since that's what was just typed. A line live under them says how much falls each side.
+- **The PPL's date can be given there**, when it's held with none: the split needs it.
+- **Totals already saved with the nine boxes keep them**, shown as before. Nothing changes on its own.
+
+Turned down:
+- **Two full forms, one after the other.** The totals now are already in the form; only the page at the PPL is missing.
+- **"Since the PPL" typed directly.** A paper logbook doesn't have that line; it has the two pages.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done
