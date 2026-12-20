@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { dateText, today, type Entry } from '../model/entry';
 import type { Profile, RecentLandings } from '../model/profile';
 import { MAX_LANDING_LINES } from '../model/store';
-import { currencyOf, lastFlight, lastTotals, type CurrencyItem } from '../rules/currency';
+import { currencyOf, currencyStatus, lastFlight, lastTotals, type CurrencyItem } from '../rules/currency';
 import { MedicalFields } from './Medical';
 import { CheckIcon } from './icons';
 import { t } from '../i18n';
@@ -24,20 +24,21 @@ interface Props {
 }
 
 /**
- * For a licensed pilot: what has to be recent to fly, and carry passengers (D52). Folded while it's all fine, and open
- * with the questions in it when something isn't (D70).
+ * For a licensed pilot: what has to be recent to fly, and carry passengers (D52). One line above the goal, folded unless
+ * something stops the pilot flying; a few landings short of carrying passengers says so on the line and stays folded,
+ * since it's no reason to push the goal down the page (D75).
  */
 export function CurrencyCard({ entries, profile, updateProfile }: Props) {
   const items = useMemo(() => currencyOf(entries, profile, today()), [entries, profile]);
-  const open = items?.filter((i) => !i.current).length ?? 0;
+  const { toFly, passengers } = items ? currencyStatus(items) : { toFly: 0, passengers: false };
   // Nothing logged at all, a list of alarms would only say that (D65). Once open it stays open while it's being
   // answered, rather than snapping shut on the last answer; something newly wrong opens it again.
-  const [isOpen, setOpen] = useState(open > 0 && entries.length > 0);
-  const seen = useRef(open);
+  const [isOpen, setOpen] = useState(toFly > 0 && entries.length > 0);
+  const seen = useRef(toFly);
   useEffect(() => {
-    if (open > seen.current && entries.length > 0) setOpen(true);
-    seen.current = open;
-  }, [open, entries.length]);
+    if (toFly > seen.current && entries.length > 0) setOpen(true);
+    seen.current = toFly;
+  }, [toFly, entries.length]);
   if (!items) return null;
   const upTo = lastTotals(entries);
   const last = lastFlight(entries, today());
@@ -46,7 +47,7 @@ export function CurrencyCard({ entries, profile, updateProfile }: Props) {
     <details className="card currency" open={isOpen} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         {t('Current to fly')}
-        <span className={open > 0 ? 'warn-text' : 'muted'}>{open > 0 ? ` · ${t('{n} to sort out', { n: open })}` : t(' · all good')}</span>
+        <span className={toFly > 0 ? 'warn-text' : 'muted'}>{` · ${statusText(toFly, passengers)}`}</span>
         {last && <span className="muted">{` · ${sinceText(last, today())}`}</span>}
       </summary>
       <CurrencyList items={items} profile={profile} updateProfile={updateProfile} askMedical />
@@ -56,6 +57,12 @@ export function CurrencyCard({ entries, profile, updateProfile }: Props) {
       </p>
     </details>
   );
+}
+
+/** The card's line, and the setup's last step (D75). */
+export function statusText(toFly: number, passengers: boolean): string {
+  if (toFly > 0) return t('{n} to sort out', { n: toFly });
+  return passengers ? t('yes, not yet with passengers') : t('all good');
 }
 
 const multiToo = (profile: Profile, items: readonly CurrencyItem[]) => profile.held.multi !== undefined || items.some((i) => i.id.endsWith('-multi'));
@@ -70,36 +77,44 @@ function CurrencyList({ items, profile, updateProfile, askMedical }: { items: re
       return { ...p, milestones };
     });
   let medicalAsked = !askMedical;
+  const row = (i: CurrencyItem) => {
+    const asking = i.medical === true && !i.current && !medicalAsked;
+    if (asking) medicalAsked = true;
+    return (
+      <li key={i.id}>
+        <span className={`dot${i.current ? ' is-met' : ''}`} aria-hidden="true">
+          {i.current && <CheckIcon />}
+        </span>
+        <div>
+          <span>
+            {i.label} <span className="cite">{i.cite}</span>
+            <span className="sr-only">{i.current ? t(' (current)') : t(' (not current)')}</span>
+          </span>
+          {i.note && <p className="note">{i.note}</p>}
+          {i.until && <p className="note muted">{i.current ? t('Until {date}', { date: dateText(i.until) }) : t('Ran out on {date}', { date: dateText(i.until) })}</p>}
+          {i.from && <p className="note muted">{i.from}</p>}
+          {i.dateKey && (
+            <label className="inline-field">
+              <span>{i.dateLabel ?? t('Last done')}</span>
+              <input type="date" max={today()} value={profile.milestones[i.dateKey]?.date ?? ''} onChange={(e) => setDate(i.dateKey!, e.target.value)} />
+            </label>
+          )}
+          {asking && <MedicalFields label={t('Your medical')} profile={profile} updateProfile={updateProfile} />}
+        </div>
+      </li>
+    );
+  };
+  const passengers = items.filter((i) => i.passengers);
   return (
-    <ul className="currency-list">
-      {items.map((i) => {
-        const asking = i.medical === true && !i.current && !medicalAsked;
-        if (asking) medicalAsked = true;
-        return (
-          <li key={i.id}>
-            <span className={`dot${i.current ? ' is-met' : ''}`} aria-hidden="true">
-              {i.current && <CheckIcon />}
-            </span>
-            <div>
-              <span>
-                {i.label} <span className="cite">{i.cite}</span>
-                <span className="sr-only">{i.current ? t(' (current)') : t(' (not current)')}</span>
-              </span>
-              {i.note && <p className="note">{i.note}</p>}
-              {i.until && <p className="note muted">{i.current ? t('Until {date}', { date: dateText(i.until) }) : t('Ran out on {date}', { date: dateText(i.until) })}</p>}
-              {i.from && <p className="note muted">{i.from}</p>}
-              {i.dateKey && (
-                <label className="inline-field">
-                  <span>{i.dateLabel ?? t('Last done')}</span>
-                  <input type="date" max={today()} value={profile.milestones[i.dateKey]?.date ?? ''} onChange={(e) => setDate(i.dateKey!, e.target.value)} />
-                </label>
-              )}
-              {asking && <MedicalFields label={t('Your medical')} profile={profile} updateProfile={updateProfile} />}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <ul className="currency-list">{items.filter((i) => !i.passengers).map(row)}</ul>
+      {passengers.length > 0 && (
+        <>
+          <h3 className="currency-sub">{t('To carry passengers')}</h3>
+          <ul className="currency-list">{passengers.map(row)}</ul>
+        </>
+      )}
+    </>
   );
 }
 

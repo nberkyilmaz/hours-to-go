@@ -3,11 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
 import type { Profile } from '../../src/model/profile';
 import { emptyLogbook, loadGuestLogbook, rememberWelcomed, saveGuestLogbook } from '../../src/model/store';
-import { currencyOf, lastFlight, type CurrencyItem } from '../../src/rules/currency';
+import { currencyOf, currencyStatus, lastFlight, type CurrencyItem } from '../../src/rules/currency';
 import { line, profile, totals } from './fixtures';
 
 const TODAY = '2026-11-08';
 const licensed = (change: Partial<Profile> = {}) => profile({ held: { ppl: { date: '2026-01-15' } }, ...change });
+const nightRated = (change: Partial<Profile> = {}) => licensed({ held: { ppl: { date: '2026-01-15' }, night: { date: '2026-03-01' } }, ...change });
 const flight = (date: string, day: number, night = 0, extra = {}) => line(date, { seDayPic: 1 }, { dayLandings: day, nightLandings: night, ...extra });
 const items = (entries: Parameters<typeof currencyOf>[0], p: Profile = licensed()) => currencyOf(entries, p, TODAY)!;
 const item = (list: CurrencyItem[], id: string) => list.find((i) => i.id === id)!;
@@ -17,6 +18,13 @@ describe('currency', () => {
     expect(currencyOf([], profile(), TODAY)).toBeNull();
     expect(currencyOf([], profile({ held: { night: { date: '' } } }), TODAY)).toBeNull();
     expect(currencyOf([], licensed(), TODAY)).not.toBeNull();
+  });
+
+  it('tells what stops a pilot flying from what only stops them carrying passengers', () => {
+    const p = licensed({ medical: 'cat3', medicalExam: '2026-01-10' });
+    expect(currencyStatus(items([flight('2026-10-01', 2)], p))).toEqual({ toFly: 0, passengers: true });
+    expect(currencyStatus(items([flight('2026-10-01', 5)], p))).toEqual({ toFly: 0, passengers: false });
+    expect(currencyStatus(items([flight('2026-10-01', 5)]))).toEqual({ toFly: 1, passengers: false });
   });
 
   describe('passengers', () => {
@@ -41,13 +49,14 @@ describe('currency', () => {
       expect(on('2026-08-31')).toMatchObject({ current: false, until: null, note: '0 of 5 in the last 6 months' });
     });
 
-    it('leaves out passengers at night for a pilot with no night rating or night flying', () => {
+    it('leaves out passengers at night without a night rating, night training or not', () => {
       expect(items([flight('2026-10-01', 9)]).some((i) => i.id === 'passengers-night')).toBe(false);
-      expect(items([flight('2026-10-01', 9)], licensed({ held: { ppl: { date: '2026-01-15' }, night: { date: '2026-03-01' } } })).some((i) => i.id === 'passengers-night')).toBe(true);
+      expect(items([flight('2026-10-01', 9, 4), line('2026-09-01', { seNightDual: 2 })]).some((i) => i.id === 'passengers-night')).toBe(false);
+      expect(items([flight('2026-10-01', 9)], nightRated()).some((i) => i.id === 'passengers-night')).toBe(true);
     });
 
     it('needs night landings for passengers at night', () => {
-      const list = items([flight('2026-10-01', 9, 4)]);
+      const list = items([flight('2026-10-01', 9, 4)], nightRated());
       expect(item(list, 'passengers-day').current).toBe(true);
       expect(item(list, 'passengers-night')).toMatchObject({ current: false, note: '4 of 5 in the last 6 months' });
     });
@@ -69,7 +78,7 @@ describe('currency', () => {
 
     describe('lines copied from the paper logbook', () => {
       const paper = totals('2026-10-20', { seDayPic: 100, seNightPic: 5 }, { solo: 'all' }, { dayLandings: 300, nightLandings: 20 });
-      const copied = (landings: Profile['landings'], change: Partial<Profile> = {}) => licensed({ landings, ...change });
+      const copied = (landings: Profile['landings'], change: Partial<Profile> = {}) => nightRated({ landings, ...change });
 
       it('count, with their dates', () => {
         const p = copied([
@@ -247,11 +256,13 @@ describe('the card', () => {
     expect(loadGuestLogbook().profile.milestones['flight-review']).toEqual({ date: '2026-10-01' });
   });
 
-  it('opens on paper totals alone, and takes the last lines of the paper logbook', async () => {
+  it('stays folded when it’s only passengers, says so, and takes the last lines of the paper logbook', async () => {
     seed({ held: { ppl: { date: '2025-01-15' } }, medical: 'cat3', medicalExam: '2025-01-10' }, [line('2026-10-20', { seDayPic: 100 }, { forward: true, dayLandings: 300 })]);
     render(<App />);
     const card = (await screen.findByText('Current to fly')).closest('details') as HTMLDetailsElement;
-    expect(card.open).toBe(true);
+    expect(card.open).toBe(false);
+    expect(card.querySelector('summary')!.textContent).toContain('yes, not yet with passengers');
+    expect(within(card).getByRole('heading', { name: 'To carry passengers' })).toBeTruthy();
     expect(card.textContent).not.toContain('log a flight to check');
     fireEvent.change(within(card).getByLabelText('Date'), { target: { value: '2026-11-01' } });
     fireEvent.change(within(card).getByLabelText('By day'), { target: { value: '5' } });

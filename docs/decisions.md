@@ -832,7 +832,7 @@ anyone who has asked their device for less.
 
 ### D52. Current to fly, for licensed pilots
 From CAR 401.05, read directly. A card at the top of Progress once a licence is held, folded while everything
-is current and open when something isn't:
+is current and open when something isn't (since D75, only what stops the pilot flying opens it):
 - flown as pilot-in-command or co-pilot in the last 5 years (401.05(1)(a)), or a flight review since (D71);
 - recurrent training in the last 24 months (401.05(2)(a)). A licence or rating issued counts (421.05(2)(f)), so
   it starts from those dates, and the pilot can enter a later one;
@@ -1210,6 +1210,22 @@ rest, and nothing said it was still to do.
 Turned down:
 - **A sheet over Progress.** The totals form would open as a sheet over a sheet, and Back would close both.
 - **Asking it before the app opens.** It's long for someone who wants to look first, and nothing in it is needed.
+
+### D75. Current to fly in one line, and passengers apart
+On a phone, Current to fly opened above the goal for a pilot short of landings, about 600 px with the paper landings
+open, and opened again on every visit while they were short. The owner flies without passengers between lessons, so
+it was always open, and the goal they open the app for started below the first screen. It also showed "Passengers at
+night" to a pilot with no night rating, from the night dual of their training: something they can't do yet, as an alarm.
+
+- **What stops the pilot flying, and what only stops them carrying passengers, are told apart.** The 5 years, the
+  medical, the recurrent training and the instrument check are "to sort out", in amber, and open the card when one
+  newly runs out (D52). Passengers short of 5 takeoffs and landings is said on the line, "yes, not yet with
+  passengers", and leaves it folded. Inside, the passenger rows are under "To carry passengers".
+- **Passengers at night need a night rating held** (or a CPL or ATPL), not night time in the log.
+- **The setup's last step says the same.**
+
+Turned down:
+- **Moving the card below the goal.** Folded it's one line, and for a pilot not training it's the first question.
 
 ## Process
 

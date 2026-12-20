@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { asksAfterPpl, dateText, derive, formatHours, formatHoursUp, today, type Entry } from '../model/entry';
 import type { GoalId, Profile } from '../model/profile';
 import type { Logbook } from '../model/store';
-import { currencyOf } from '../rules/currency';
+import { currencyOf, currencyStatus } from '../rules/currency';
 import { evaluateGoal } from '../rules/evaluate';
 import { GOALS, goalById } from '../rules/goals';
 import { progressOf } from '../rules/progress';
-import { RecentFlying } from './Currency';
+import { RecentFlying, statusText } from './Currency';
 import { HeldList } from './Held';
 import { MedicalFields } from './Medical';
 import { AfterPplQuestion, PastMilestones } from './Progress';
@@ -239,7 +239,7 @@ function Summary({ book }: { book: Logbook }) {
   const now = evaluateGoal(goal, entries, profile);
   const progress = progressOf(now, evaluateGoal(goal, [], profile));
   const currency = currencyOf(entries, profile, today());
-  const notCurrent = currency?.filter((i) => !i.current).length ?? 0;
+  const status = currency && currencyStatus(currency);
   return (
     <div className="setup-summary">
       <div className="hero">
@@ -251,9 +251,9 @@ function Summary({ book }: { book: Logbook }) {
           <span className="stat-label">{t('{done} of {total} requirements met', { done: now.done, total: now.total })}</span>
         </div>
       </div>
-      {currency && (
-        <p className={notCurrent > 0 ? 'warn-text' : 'muted'}>
-          {notCurrent > 0 ? t('Current to fly: {n} to sort out, on Progress.', { n: notCurrent }) : t('Current to fly: all good.')}
+      {status && (
+        <p className={status.toFly > 0 ? 'warn-text' : 'muted'}>
+          {t('Current to fly: {status}.', { status: statusText(status.toFly, status.passengers) })}
         </p>
       )}
     </div>
