@@ -239,6 +239,20 @@ describe('the card', () => {
     expect(loadGuestLogbook().profile.milestones['recurrent-training']).toEqual({ date: '2026-09-01' });
   });
 
+  it('asks for a later date only when it’s wanted, under something already current', async () => {
+    seed({ held: { ppl: { date: '2025-06-10' } }, medical: 'cat3', medicalExam: '2026-01-10' }, [line('2026-10-20', { seDayPic: 1 })]);
+    render(<App />);
+    const card = (await screen.findByText('Current to fly')).closest('details') as HTMLDetailsElement;
+    expect(within(card).getByText('Counted from your PPL, issued June 10, 2025.')).toBeTruthy();
+    expect(within(card).queryByLabelText('Last done')).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Add a later date' }));
+    const box = within(card).getByLabelText('Last done');
+    expect(document.activeElement).toBe(box);
+    fireEvent.change(box, { target: { value: '2026-09-01' } });
+    expect(loadGuestLogbook().profile.milestones['recurrent-training']).toEqual({ date: '2026-09-01' });
+    expect(within(card).getByText('Until September 1, 2028')).toBeTruthy();
+  });
+
   it('says how long ago the last flight was', async () => {
     const ago = new Date(Date.now() - 12 * 86_400_000).toLocaleDateString('en-CA');
     seed({ held: { ppl: { date: '2025-01-15' } } }, [line(ago, { seDayPic: 1 })]);

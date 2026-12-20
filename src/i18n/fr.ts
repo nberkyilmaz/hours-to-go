@@ -130,6 +130,7 @@ const RAW: Record<string, string> = {
   'Until {date}': 'Jusqu’au {date}',
   'Ran out on {date}': 'Échéance dépassée le {date}',
   'Last done': 'Dernière fois',
+  'Add a later date': 'Ajouter une date plus récente',
   'Flown in the last 5 years, or a flight review and the written exam in the last 12 months': 'Vol au cours des 5 dernières années, ou révision en vol et examen écrit au cours des 12 derniers mois',
   'With an instructor, who signs your log, and the exam for your licence. Enter the date of whichever came first.': 'Avec un instructeur, qui signe votre carnet, et l’examen de votre licence. Entrez la date de ce qui a été fait en premier.',
   'The earlier of the two': 'La première des deux dates',
@@ -268,6 +269,7 @@ const RAW: Record<string, string> = {
   'Aircraft type (blank for all types)': 'Type d’aéronef (vide pour tous les types)',
   'Aircraft type': 'Type d’aéronef',
   'e.g. C172, PA-28': 'p. ex. C172, PA-28',
+  'e.g. {n}': 'p. ex. {n}',
   'e.g. Redbird FMX': 'p. ex. Redbird FMX',
   Registration: 'Immatriculation',
   From: 'De',
@@ -477,7 +479,7 @@ const RAW: Record<string, string> = {
   '. A heading has to say exactly which column it is, like “SE day PIC”, and totals are worked out here.': '. Un en-tête doit indiquer exactement sa colonne, comme « Monomoteur de jour CdB », et les totaux sont calculés ici.',
   Add: 'Ajouter',
   Close: 'Fermer',
-  More: 'Plus',
+  'FTD session, paper totals, print': 'Séance FTD, totaux papier, impression',
 
   // ---- The logbook ----
   'Type not given': 'Type non indiqué',

@@ -2605,6 +2605,10 @@ button.log-row:hover {
   font-weight: 600;
 }
 
+.currency-add {
+  font-size: 14px;
+}
+
 .currency .inline-field span {
   white-space: nowrap;
 }
@@ -3062,6 +3066,11 @@ input.quick-time {
   background: transparent;
 }
 
+/* The page behind a form stays where it was: closing it shouldn't land somewhere else. */
+html:has(dialog.sheet-backdrop[open]) {
+  overflow: hidden;
+}
+
 .sheet:focus {
   outline: none;
 }
@@ -3112,6 +3121,7 @@ input.quick-time {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 16px 20px 20px;
   display: flex;
   flex-direction: column;

@@ -202,7 +202,7 @@ export function LogbookView({ entries, onNew, onEdit, onSetup }: Props) {
       </details>
 
       <details className="log-more">
-        <summary>{t('More')}</summary>
+        <summary>{t('FTD session, paper totals, print')}</summary>
         <div className="log-actions">
           <button type="button" className="link" onClick={() => onNew('ftd')}>
             {t('Log FTD session')}
