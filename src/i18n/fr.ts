@@ -444,6 +444,7 @@ const RAW: Record<string, string> = {
   'The flight clock has been running since {time}, over 12 hours. Forgot to stop it?': 'Le chrono de vol tourne depuis {time}, soit plus de 12 heures. Avez-vous oublié de l’arrêter?',
   Landed: 'Atterri',
   'Cancel the clock': 'Annuler le chrono',
+  'Clock cancelled at {elapsed}.': 'Chrono annulé à {elapsed}.',
   'Flying now? Start the clock': 'Vous partez? Démarrez le chrono',
 
   // ---- The route ----

@@ -29,6 +29,7 @@ import {
   type EntryErrors,
 } from '../model/entry';
 import { blankQuick, quickFrom, quickText, type Quick, type QuickKind } from '../model/quick';
+import type { ClockDraft } from '../model/clock';
 import { decimal, t } from '../i18n';
 
 /** Which boxes the form shows. The line underneath is the same in every case. */
@@ -61,8 +62,10 @@ interface Props {
   onLogAgain?: (() => void) | undefined;
   /** The time from the flight clock, already in the pilot's own decimals. */
   clockTime?: string | undefined;
-  /** Only for a new flight with no clock running: starts one instead. */
-  onStartClock?: (() => void) | undefined;
+  /** Only for a new flight with no clock running: starts one instead, keeping what was chosen for the landing. */
+  onStartClock?: ((draft: ClockDraft) => void) | undefined;
+  /** The choices kept with the clock, when this opens on landing. */
+  quickStart?: ClockDraft['quick'] | undefined;
   /** Opened from Progress to say how much of these totals came after the PPL: starts at that question, on Some (D70). */
   askAfterPpl?: boolean | undefined;
 }
@@ -104,7 +107,7 @@ const TITLE: Record<FormLayout, { add: string; edit: string; discard: string }> 
 /** Reads a box; null when it isn't a number of the right kind. */
 const readCount = (s: string) => (s.trim() === '' ? 0 : /^\d+$/.test(s.trim()) ? Number(s.trim()) : null);
 
-export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave, onPplDate, onClose, onDelete, onLogAgain, clockTime, onStartClock, askAfterPpl: openAtAfterPpl = false }: Props) {
+export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave, onPplDate, onClose, onDelete, onLogAgain, clockTime, onStartClock, quickStart, askAfterPpl: openAtAfterPpl = false }: Props) {
   const legacy = initial.forward && !initial.breakdown;
   const b0 = initial.breakdown ?? blankBreakdown();
   // Saved with the nine boxes, before totals could be split at the PPL (D73): they stay as they were.
@@ -118,7 +121,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
     // A new line can start already filled in: flown again, or the suggested next flight. One the
     // quick form can't show goes to the columns, or what it can't show would be saved unseen.
     if (!flown && [...TIME_COLUMNS, ...COUNT_COLUMNS].some((c) => initial[c] > 0)) return null;
-    const first = flown ? { ...flown, landings: flown.landings || 1 } : blankQuick();
+    const first = quickStart ? { ...quickStart, time: '' } : flown ? { ...flown, landings: flown.landings || 1 } : blankQuick();
     return clockTime ? { ...first, time: clockTime } : first;
   });
   const [showWhere, setShowWhere] = useState((!initial.aircraft && !initial.registration) || (quick?.xc === true && !initial.to));
@@ -581,7 +584,16 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
       )}
       {remarks}
       {onStartClock && (
-        <button type="button" className="link quick-columns" onClick={() => leaveThen(onStartClock)}>
+        <button
+          type="button"
+          className="link quick-columns"
+          onClick={() => {
+            // What's chosen so far comes back on landing, with the time from the clock.
+            const { time: _, ...choices } = quick;
+            const draft: ClockDraft = { entry: { aircraft: entry.aircraft, registration: entry.registration, from: entry.from, to: entry.to, remarks: entry.remarks }, quick: choices };
+            leaveThen(() => onStartClock(draft));
+          }}
+        >
           {t('Flying now? Start the clock')}
         </button>
       )}

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
 import { setLang } from '../../src/i18n';
-import { clearClock, clockHours, clockMinutes, clockStart, startClock } from '../../src/model/clock';
+import { clearClock, clockDraft, clockHours, clockMinutes, clockStart, keepClockDraft, startClock } from '../../src/model/clock';
 import { today } from '../../src/model/entry';
 import { emptyLogbook, loadGuestLogbook, rememberWelcomed, saveGuestLogbook } from '../../src/model/store';
 import { line } from './fixtures';
@@ -24,6 +24,17 @@ describe('the clock', () => {
   it('ignores anything else in its place', () => {
     localStorage.setItem(KEY, 'nonsense');
     expect(clockStart()).toBeNull();
+  });
+
+  it('keeps what was chosen with it, takes only what it knows, and forgets it with the clock', () => {
+    keepClockDraft({ entry: { aircraft: 'C172', remarks: 'Circuits' }, quick: { kind: 'solo', night: false, xc: true, hood: false, hoodTime: '', landings: 3 } });
+    expect(clockDraft()).toEqual({ entry: { aircraft: 'C172', remarks: 'Circuits' }, quick: { kind: 'solo', night: false, xc: true, hood: false, hoodTime: '', landings: 3 } });
+    localStorage.setItem('hours-to-go/flight-clock-draft', JSON.stringify({ entry: { aircraft: 7, to: 'CYOO', id: 'x' }, quick: { kind: 'boss', landings: -2 } }));
+    expect(clockDraft()).toEqual({ entry: { to: 'CYOO' }, quick: { kind: null, night: false, xc: false, hood: false, hoodTime: '', landings: 1 } });
+    localStorage.setItem('hours-to-go/flight-clock-draft', '{nonsense');
+    expect(clockDraft()).toBeNull();
+    clearClock();
+    expect(clockDraft()).toBeNull();
   });
 
   it('counts whole minutes, and never backwards', () => {
@@ -59,6 +70,7 @@ describe('on the screen', () => {
 
   const running = (minutes: number) => localStorage.setItem(KEY, String(Date.now() - minutes * MINUTE));
   const bar = () => screen.findByRole('timer');
+  const forgotten = async () => (await screen.findByText(/Forgot to stop it\?/)).closest('.banner') as HTMLElement;
   const openForm = async () => {
     render(<App />);
     fireEvent.click((await screen.findAllByRole('button', { name: 'Log a flight' }))[0]!);
@@ -130,7 +142,8 @@ describe('on the screen', () => {
     yesterdayLate.setDate(yesterdayLate.getDate() - 1);
     localStorage.setItem(KEY, String(yesterdayLate.getTime()));
     render(<App />);
-    fireEvent.click(within(await bar()).getByRole('button', { name: 'Landed' }));
+    // A day on, it asks whether it was forgotten, and Landed is there too.
+    fireEvent.click(within(await forgotten()).getByRole('button', { name: 'Landed' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByLabelText('Dual, with an instructor'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -147,10 +160,47 @@ describe('on the screen', () => {
     expect(clockStart()).toBeNull();
   });
 
-  it('asks if it has been forgotten', async () => {
+  it('asks at the top if it has been forgotten, and gives the + back', async () => {
     running(13 * 60);
     render(<App />);
-    expect((await bar()).textContent).toContain('Forgot to stop it?');
+    const banner = await forgotten();
+    expect(banner.closest('main')).toBeTruthy();
+    expect(screen.queryByRole('timer')).toBeNull();
+    expect(document.querySelector('.fab')).toBeTruthy();
+    fireEvent.click(within(banner).getByRole('button', { name: 'Cancel the clock' }));
+    await waitFor(() => expect(screen.queryByText(/Forgot to stop it\?/)).toBeNull());
+    expect(clockStart()).toBeNull();
+  });
+
+  it('can be put back after a cancel, a tap away from Landed', async () => {
+    running(47);
+    render(<App />);
+    fireEvent.click(within(await bar()).getByRole('button', { name: 'Cancel the clock' }));
+    const toast = await screen.findByRole('status');
+    expect(toast.textContent).toContain('Clock cancelled at 0:47.');
+    fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }));
+    expect((await bar()).textContent).toContain('0:47');
+    expect(clockStart()).not.toBeNull();
+  });
+
+  it('keeps what was chosen in the form for the landing', async () => {
+    const dialog = await openForm();
+    fireEvent.click(within(dialog).getByLabelText('Dual, with an instructor'));
+    fireEvent.change(within(dialog).getByLabelText('Remarks'), { target: { value: 'Circuits, crosswind' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Flying now? Start the clock' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    cleanup();
+    localStorage.setItem(KEY, String(Date.now() - 66 * MINUTE));
+    render(<App />);
+    fireEvent.click(within(await bar()).getByRole('button', { name: 'Landed' }));
+    const again = await screen.findByRole('dialog');
+    expect((within(again).getByLabelText('Dual, with an instructor') as HTMLInputElement).checked).toBe(true);
+    expect((within(again).getByLabelText('Remarks') as HTMLTextAreaElement).value).toBe('Circuits, crosswind');
+    expect((within(again).getByLabelText('Flight time, in hours') as HTMLInputElement).value).toBe('1.1');
+    fireEvent.click(within(again).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(loadGuestLogbook().entries).toHaveLength(1));
+    expect(loadGuestLogbook().entries[0]).toMatchObject({ seDayDual: 66, remarks: 'Circuits, crosswind' });
+    expect(localStorage.getItem('hours-to-go/flight-clock-draft')).toBeNull();
   });
 
   it('doesn’t offer a second clock while one is running', async () => {

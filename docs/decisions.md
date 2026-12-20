@@ -1264,6 +1264,18 @@ in Profile or the setup. It read as a second question about the same day. Now it
 back. With no PPL date yet, the PPL's own question is all there is. The instructor rating, which counts from a day only
 the pilot knows, keeps the box.
 
+### D79. The flight clock: forgotten at the top, choices kept, a cancel undone
+From a second fresh look, at the flows the first didn't cover:
+- **A clock left running past 12 hours asks at the top.** Its banner had taken the +'s place, which put it at the foot
+  of the page, under the tab bar on a phone, and the + was gone from every tab: nothing could be logged and the clock
+  couldn't be stopped. It's the first notice now, and the + stays.
+- **"Flying now? Start the clock" keeps what was chosen.** Dual, Solo or PIC, night, cross-country, hood, landings,
+  the aircraft, the route and the remarks are kept with the clock on this device and come back on Landed, with the
+  time. They go with the clock when it stops. No message says it started: the clock in the +'s place says so, and a
+  message there would hide it.
+- **The × beside Landed can be undone.** One tap had thrown away the time flown so far; a message says when it was
+  cancelled, with Undo.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done

@@ -20,7 +20,7 @@ import { Welcome } from './ui/Welcome';
 import { useLogbook, type Sync } from './useLogbook';
 import { dateFormat, shortName, t } from './i18n';
 import { drawCard, shareCard, type CardFacts } from './ui/card';
-import { clearClock, clockHours, clockMinutes, clockStart, startClock } from './model/clock';
+import { clearClock, clockDraft, clockHours, clockMinutes, clockStart, keepClockDraft, startClock, type ClockDraft } from './model/clock';
 
 type Tab = 'progress' | 'log' | 'profile';
 
@@ -153,31 +153,27 @@ function momentCard(moment: NonNullable<ReturnType<typeof momentOf>>, short: str
 /** Past this, it was more likely left running than flown. */
 const CLOCK_FORGOTTEN = 12 * 60;
 
-/** A flight in progress (D59). In the thumb's spot, because it's the first thing a pilot needs on landing. */
-function FlightClock({ start, onLanded, onCancel }: { start: number; onLanded: () => void; onCancel: () => void }) {
+const clockTimeOfDay = (start: number) => dateFormat({ hour: 'numeric', minute: '2-digit' }).format(new Date(start));
+const elapsedText = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+
+/**
+ * A flight in progress (D59). In the thumb's spot, because it's the first thing a pilot needs on landing. Past 12 hours
+ * it gives the spot back to the + and the app asks at the top whether it was forgotten (D79).
+ */
+function FlightClock({ start, onLanded, onCancel, onForgotten }: { start: number; onLanded: () => void; onCancel: () => void; onForgotten: () => void }) {
   const [, tick] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => tick((n) => n + 1), 30_000);
     return () => clearInterval(timer);
   }, []);
   const minutes = clockMinutes(start);
-  const time = dateFormat({ hour: 'numeric', minute: '2-digit' }).format(new Date(start));
-  const elapsed = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
-  if (minutes > CLOCK_FORGOTTEN) {
-    return (
-      <div className="banner flight-clock warn" role="timer">
-        <span>{t('The flight clock has been running since {time}, over 12 hours. Forgot to stop it?', { time })}</span>
-        <span className="row">
-          <button type="button" className="btn primary small" onClick={onLanded}>
-            {t('Landed')}
-          </button>
-          <button type="button" className="link" onClick={onCancel}>
-            {t('Cancel the clock')}
-          </button>
-        </span>
-      </div>
-    );
-  }
+  const forgotten = minutes > CLOCK_FORGOTTEN;
+  useEffect(() => {
+    if (forgotten) onForgotten();
+  }, [forgotten]);
+  const time = clockTimeOfDay(start);
+  const elapsed = elapsedText(minutes);
+  if (forgotten) return null;
   return (
     <aside className="fab-clock" aria-label={t('Flight clock')}>
       <div className="fab-clock-row" role="timer">
@@ -267,8 +263,11 @@ export function App() {
   // Where on Profile to open, when a link elsewhere is about one part of it (D77). Only for that one opening.
   const [profileAt, setProfileAt] = useState<ProfilePart | null>(null);
   // `clockTime` is the time from the flight clock, when that's where this line came from.
-  const [draft, setDraft] = useState<{ entry: Entry; isNew: boolean; layout: FormLayout; clockTime?: string; askAfterPpl?: boolean } | null>(null);
+  const [draft, setDraft] = useState<{ entry: Entry; isNew: boolean; layout: FormLayout; clockTime?: string; quick?: ClockDraft['quick']; askAfterPpl?: boolean } | null>(null);
   const [clock, setClock] = useState<number | null>(clockStart);
+  // Worked out again when the running clock says it has passed 12 hours.
+  const [, setClockChecked] = useState(0);
+  const clockForgotten = clock !== null && clockMinutes(clock) > CLOCK_FORGOTTEN;
   const [hideGuestNudge, setHideGuestNudge] = useState(() => isSnoozed('guest-nudge'));
   const [hideStranded, setHideStranded] = useState(false);
   const [hideConfirm, setHideConfirm] = useState(() => isSnoozed('confirm-email'));
@@ -380,7 +379,7 @@ export function App() {
   }, [entries]);
 
   const closeDraft = useCallback(() => setDraft(null), []);
-  const startEntry = (layout: FormLayout, filled?: Partial<Entry>, clockTime?: string) => {
+  const startEntry = (layout: FormLayout, filled?: Partial<Entry>, clockTime?: string, quick?: ClockDraft['quick']) => {
     const entry = blankEntry(layout === 'forward');
     const newest = [...entries].filter((e) => !e.forward).sort((a, b) => (a.date < b.date ? 1 : -1));
     // Most students fly the same aircraft from the same field, so start from the last one.
@@ -391,15 +390,41 @@ export function App() {
     if (filled) Object.assign(entry, filled);
     // A cross-country goes somewhere else, so the pilot says where.
     if (filled?.xcDayDual || filled?.xcDayPic || filled?.xcNightDual || filled?.xcNightPic) entry.to = '';
-    setDraft({ entry, isNew: true, layout, ...(clockTime ? { clockTime } : {}) });
+    setDraft({ entry, isNew: true, layout, ...(clockTime ? { clockTime } : {}), ...(quick ? { quick } : {}) });
   };
   const stopClock = () => {
     clearClock();
     setClock(null);
   };
+  /**
+   * Started from the form, it keeps what was chosen there for the landing (D79). The clock in the +'s place says it has
+   * started: a message there would hide it.
+   */
+  const beginClock = (draft?: ClockDraft) => {
+    keepClockDraft(draft ?? null);
+    setClock(startClock());
+  };
+  /** One tap beside Landed: it can be put back (D79). */
+  const cancelClock = () => {
+    if (clock === null) return;
+    const start = clock;
+    const draft = clockDraft();
+    stopClock();
+    setToast({
+      text: <strong>{t('Clock cancelled at {elapsed}.', { elapsed: elapsedText(clockMinutes(start)) })}</strong>,
+      undo: () => {
+        startClock(start);
+        keepClockDraft(draft);
+        setClock(start);
+      },
+      progress: false,
+    });
+  };
   /** Nothing is stopped yet: if the form is cancelled, the time is still there. */
   const landed = () => {
-    if (clock !== null) startEntry('flight', { date: today(new Date(clock)) }, clockHours(clockMinutes(clock)));
+    if (clock === null) return;
+    const kept = clockDraft();
+    startEntry('flight', { ...kept?.entry, date: today(new Date(clock)) }, clockHours(clockMinutes(clock)), kept?.quick ?? undefined);
   };
   /** The same flight again: students fly the same lesson many times. */
   const logAgain = (e: Entry) => setDraft({ entry: { ...e, id: newId(), date: today(), remarks: '' }, isNew: true, layout: isFtdOnly(e) ? 'ftd' : 'flight' });
@@ -517,6 +542,22 @@ export function App() {
 
   // One notice at a time, the most pressing first: a stack of them pushed the app off the first screen.
   const notices: JSX.Element[] = [];
+  // At the top, where it's seen: at the foot of the page it was under the tab bar on a phone (D79).
+  if (clockForgotten && clock !== null) {
+    notices.push(
+      <div className="banner warn flight-clock">
+        <span>{t('The flight clock has been running since {time}, over 12 hours. Forgot to stop it?', { time: clockTimeOfDay(clock) })}</span>
+        <span className="row">
+          <button type="button" className="btn primary small" onClick={landed}>
+            {t('Landed')}
+          </button>
+          <button type="button" className="link" onClick={cancelClock}>
+            {t('Cancel the clock')}
+          </button>
+        </span>
+      </div>,
+    );
+  }
   if (mode.kind === 'guest' && mode.offline) {
     notices.push(<div className="banner warn">{t('Can’t reach the server. You’re working on this device only; sign in again once you’re back online.')}</div>);
   }
@@ -665,7 +706,7 @@ export function App() {
               setProfileAt('held');
               setTab('profile');
             }}
-            onStartClock={clock === null ? () => setClock(startClock()) : undefined}
+            onStartClock={clock === null ? () => beginClock() : undefined}
             onAnswer={(entry) => void lb.saveEntry(entry)}
             onAnswerInForm={(entry) => setDraft({ entry, isNew: false, layout: 'forward', askAfterPpl: true })}
             onSetup={openSetup}
@@ -699,8 +740,8 @@ export function App() {
             clearToast();
           }}
         />
-      ) : clock !== null ? (
-        <FlightClock start={clock} onLanded={landed} onCancel={stopClock} />
+      ) : clock !== null && !clockForgotten ? (
+        <FlightClock start={clock} onLanded={landed} onCancel={cancelClock} onForgotten={() => setClockChecked((n) => n + 1)} />
       ) : setup ? null : (
         <button type="button" className={`fab${scrolling ? ' is-away' : ''}`} aria-label={t('Log a flight')} onClick={() => startEntry('flight')}>
           <PlusIcon />
@@ -732,7 +773,8 @@ export function App() {
           onLogAgain={draft.isNew || draft.entry.forward ? undefined : () => logAgain(draft.entry)}
           clockTime={draft.clockTime}
           askAfterPpl={draft.askAfterPpl}
-          onStartClock={draft.isNew && draft.layout === 'flight' && clock === null ? () => setClock(startClock()) : undefined}
+          onStartClock={draft.isNew && draft.layout === 'flight' && clock === null ? beginClock : undefined}
+          quickStart={draft.quick}
           onClose={closeDraft}
         />
       )}
