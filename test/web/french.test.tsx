@@ -110,6 +110,45 @@ describe('choosing a language', () => {
     expect(screen.getByRole('heading', { name: 'Vos données' })).toBeTruthy();
   });
 
+  describe('the logbook', () => {
+    // The French words are settled when the app loads, so each of these loads it afresh in French.
+    const french = async (hash = '') => {
+      saveGuestLogbook({ ...emptyLogbook(), entries: [line('2026-12-05', { seDayPic: 1.4, xcDayPic: 1.4 }, { solo: true, from: 'CYKZ', to: 'CYOO', dayLandings: 3 })] });
+      window.history.replaceState(null, '', `/${hash}`);
+      localStorage.setItem('hours-to-go/lang', 'fr');
+      vi.resetModules();
+      const { App: French } = await import('../../src/App');
+      return render(<French />);
+    };
+
+    it('names the totals in French, solo time among them', async () => {
+      const { container } = await french();
+      fireEvent.click(await screen.findByRole('button', { name: 'Carnet' }));
+      const tiles = [...container.querySelectorAll('.tile dt')].map((dt) => dt.textContent);
+      expect(tiles).toEqual(expect.arrayContaining(['CdB', 'Solo', 'Vol-voyage CdB', 'IMC réelles + capuchon']));
+      expect(tiles).not.toContain('PIC');
+    });
+
+    it('marks the landings on a row by what they are, not by their English name', async () => {
+      // On a phone the row says its landings once, under the aircraft; the figure beside it is hidden by this mark.
+      const { container } = await french();
+      fireEvent.click(await screen.findByRole('button', { name: 'Carnet' }));
+      await screen.findByText('CYKZ → CYOO', { exact: false });
+      const landings = container.querySelector(".c-figures .num[data-key='ldg']");
+      expect(landings?.textContent).toBe('3/0');
+      expect(landings?.getAttribute('data-label')).toBe('Att. J/N');
+    });
+
+    it('prints headings short enough for their column', async () => {
+      await french('#print');
+      await screen.findByRole('heading', { name: 'Imprimer votre carnet' });
+      const headings = screen.getAllByRole('columnheader').map((th) => th.textContent);
+      expect(headings).toEqual(expect.arrayContaining(['DC', 'CdB', 'Cap.', 'IMC']));
+      expect(headings).not.toContain('Double');
+      expect(headings).not.toContain('Capuchon');
+    });
+  });
+
   it('puts what the server says into French', async () => {
     const { ApiError, api } = await import('../../src/api');
     setLang('fr');

@@ -1241,13 +1241,23 @@ phone, starting it from the form threw away what was chosen, and its × couldn't
 choices and remarks back on Landed and gone once saved, a kept draft read safely). Edge at 390 px: the banner at the
 top above Current to fly with the + in its place; Solo and the remarks back on Landed.
 
+## Phase 63: the Logbook and print in French (2026-12-20)
+
+The same fresh look's findings on the Logbook and the printout (D80): a French row showed its landings twice on a
+phone, some Logbook words were still English, two French print headings ran into their neighbours, From and To
+printed as "CY…", and the page count left out the sheet of long remarks. Solo time is a total now.
+
+**Checked.** 4 tests (the totals in French with solo, the landings marked by key, the short print headings, the page
+count with and without the remarks sheet). Edge: the French print header at full size, every heading in its box and
+no cell cut short; CYOO whole; at 390 px the note that the preview scrolls sideways.
+
 ## Where things stand
 
-- 548 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 552 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
   notices 12, the quick form 17, Progress 15, the logbook 9, first run and trust 20, signed in 6,
-  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, the setup 9, Profile 7, French 28, the what-if slider 12, the flight clock 20, the route 10, cards to share 16, the server's defences 14), and the API tests per
+  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 14, the instructor link 20, the setup 9, Profile 7, French 31, the what-if slider 12, the flight clock 20, the route 10, cards to share 16, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.
 - Live at <https://nberkyilmaz.com/hours-to-go/>, API at `https://hours-to-go-api.nberkyilmaz.com`.

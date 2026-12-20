@@ -114,9 +114,16 @@ describe('the screen', () => {
     expect(print).toHaveBeenCalledOnce();
   });
 
-  it('adds a page for remarks too long for a row', async () => {
+  it('adds a page for remarks too long for a row, and counts it in the pages it says it prints', async () => {
     seed([line('2026-01-01', { seDayPic: 1 }, { remarks: 'z'.repeat(REMARKS_SHOWN + 10) })]);
     await open();
     expect(within(screen.getByRole('region', { name: 'Remarks in full' })).getByText('z'.repeat(REMARKS_SHOWN + 10))).toBeTruthy();
+    expect(screen.getByText(/^2 pages, sideways/)).toBeTruthy();
+  });
+
+  it('says one page when the remarks all fit', async () => {
+    seed(flights(2));
+    await open();
+    expect(screen.getByText(/^1 page, sideways/)).toBeTruthy();
   });
 });
