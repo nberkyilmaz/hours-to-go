@@ -1275,13 +1275,27 @@ empty Logbook for someone starting, the password's length in its box on New prof
 save). Edge at 390 px: the welcome with the placeholder and nothing moved; the empty Logbook with Log a flight first;
 a search for solo showing "Solo circuits" under its row.
 
+## Phase 66: named by what they show, 320 px, and a review's fixes (2026-12-20)
+
+An axe sweep over every screen and state (D83) found two kinds of problem: buttons named differently from what they
+show (the Logbook's rows, the quick form's route) and the setup's step names hidden from screen readers on a phone.
+Both fixed; a second sweep found nothing. At 320 px, Progress's big figure pushed the page sideways. A review of D79
+to D82 found two real bugs in the clock's kept choices (solo landed as PIC, a cross-country's empty To filled in
+again), remarks clipped on the printout, "just starting" read into leaving the setup, and a late Undo replacing a newer
+clock.
+
+**Checked.** 3 tests new (solo and an empty To kept through the clock, a late Undo, leaving the setup isn't
+starting), and the rows' and route's names in the tests changed to what they show. axe: nothing at 390 and 1280 px, light
+and dark, English and French. Edge at 320 px: no screen wider than the phone. Print at letter and A4: no cell clipped,
+C-FWXY, PA-28-161 and CYWG whole.
+
 ## Where things stand
 
-- 565 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 568 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 29, the form and
-  notices 12, the quick form 25, Progress 15, the logbook 12, first run and trust 20, signed in 6,
-  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 14, the instructor link 20, the setup 9, Profile 7, French 31, the what-if slider 12, the flight clock 20, the route 10, cards to share 17, the server's defences 14), and the API tests per
+  notices 12, the quick form 25, Progress 15, the logbook 13, first run and trust 20, signed in 6,
+  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 14, the instructor link 20, the setup 9, Profile 7, French 31, the what-if slider 12, the flight clock 22, the route 10, cards to share 17, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.
 - Live at <https://nberkyilmaz.com/hours-to-go/>, API at `https://hours-to-go-api.nberkyilmaz.com`.

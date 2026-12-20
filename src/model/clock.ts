@@ -63,7 +63,8 @@ export function clockDraft(): ClockDraft | null {
     if (typeof kept !== 'object' || kept === null) return null;
     const { entry, quick } = kept as { entry?: Record<string, unknown>; quick?: Record<string, unknown> | null };
     const fields: ClockDraft['entry'] = {};
-    for (const f of FIELDS) if (typeof entry?.[f] === 'string' && entry[f]) fields[f] = entry[f] as string;
+    // An empty field is kept too: a cross-country clears To, and the last flight's field mustn't fill it back in.
+    for (const f of FIELDS) if (typeof entry?.[f] === 'string') fields[f] = entry[f] as string;
     const q =
       quick && typeof quick === 'object'
         ? {

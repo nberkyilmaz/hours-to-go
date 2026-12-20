@@ -29,8 +29,8 @@ describe('the clock', () => {
   it('keeps what was chosen with it, takes only what it knows, and forgets it with the clock', () => {
     keepClockDraft({ entry: { aircraft: 'C172', remarks: 'Circuits' }, quick: { kind: 'solo', night: false, xc: true, hood: false, hoodTime: '', landings: 3 } });
     expect(clockDraft()).toEqual({ entry: { aircraft: 'C172', remarks: 'Circuits' }, quick: { kind: 'solo', night: false, xc: true, hood: false, hoodTime: '', landings: 3 } });
-    localStorage.setItem('hours-to-go/flight-clock-draft', JSON.stringify({ entry: { aircraft: 7, to: 'CYOO', id: 'x' }, quick: { kind: 'boss', landings: -2 } }));
-    expect(clockDraft()).toEqual({ entry: { to: 'CYOO' }, quick: { kind: null, night: false, xc: false, hood: false, hoodTime: '', landings: 1 } });
+    localStorage.setItem('hours-to-go/flight-clock-draft', JSON.stringify({ entry: { aircraft: 7, from: '', to: 'CYOO', id: 'x' }, quick: { kind: 'boss', landings: -2 } }));
+    expect(clockDraft()).toEqual({ entry: { from: '', to: 'CYOO' }, quick: { kind: null, night: false, xc: false, hood: false, hoodTime: '', landings: 1 } });
     localStorage.setItem('hours-to-go/flight-clock-draft', '{nonsense');
     expect(clockDraft()).toBeNull();
     clearClock();
@@ -183,6 +183,20 @@ describe('on the screen', () => {
     expect(clockStart()).not.toBeNull();
   });
 
+  it('leaves a clock started since alone, if the cancel is undone late', async () => {
+    running(47);
+    render(<App />);
+    fireEvent.click(within(await bar()).getByRole('button', { name: 'Cancel the clock' }));
+    const toast = await screen.findByRole('status');
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Log a flight' }))[0]!);
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Flying now? Start the clock' }));
+    await waitFor(() => expect(clockStart()).not.toBeNull());
+    const now = clockStart();
+    fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }));
+    expect(clockStart()).toBe(now);
+    expect((await bar()).textContent).toContain('0:00');
+  });
+
   it('keeps what was chosen in the form for the landing', async () => {
     const dialog = await openForm();
     fireEvent.click(within(dialog).getByLabelText('Dual, with an instructor'));
@@ -201,6 +215,26 @@ describe('on the screen', () => {
     await waitFor(() => expect(loadGuestLogbook().entries).toHaveLength(1));
     expect(loadGuestLogbook().entries[0]).toMatchObject({ seDayDual: 66, remarks: 'Circuits, crosswind' });
     expect(localStorage.getItem('hours-to-go/flight-clock-draft')).toBeNull();
+  });
+
+  it('lands a solo flight as solo, and a cross-country with its To still to fill in', async () => {
+    saveGuestLogbook({ ...emptyLogbook(), entries: [line('2026-10-01', { seDayDual: 1 }, { aircraft: 'C172', from: 'CYKZ', to: 'CYKZ' })] });
+    const dialog = await openForm();
+    fireEvent.click(within(dialog).getByLabelText('Solo'));
+    fireEvent.click(within(dialog).getByLabelText('Cross-country'));
+    expect((within(dialog).getByLabelText('To') as HTMLInputElement).value).toBe('');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Flying now? Start the clock' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    cleanup();
+    localStorage.setItem(KEY, String(Date.now() - 66 * MINUTE));
+    render(<App />);
+    fireEvent.click(within(await bar()).getByRole('button', { name: 'Landed' }));
+    const again = await screen.findByRole('dialog');
+    expect((within(again).getByLabelText('To') as HTMLInputElement).value).toBe('');
+    fireEvent.change(within(again).getByLabelText('To'), { target: { value: 'CYOO' } });
+    fireEvent.click(within(again).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(loadGuestLogbook().entries).toHaveLength(2));
+    expect(loadGuestLogbook().entries.find((e) => e.to === 'CYOO')).toMatchObject({ seDayPic: 66, xcDayPic: 66, solo: true });
   });
 
   it('doesn’t offer a second clock while one is running', async () => {

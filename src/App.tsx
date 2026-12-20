@@ -420,6 +420,8 @@ export function App() {
     setToast({
       text: <strong>{t('Clock cancelled at {elapsed}.', { elapsed: elapsedText(clockMinutes(start)) })}</strong>,
       undo: () => {
+        // A clock started since then is the one that's flying.
+        if (clockStart() !== null) return;
         startClock(start);
         keepClockDraft(draft);
         setClock(start);
@@ -728,7 +730,7 @@ export function App() {
             onEdit={editEntry}
             onSetup={openSetup}
             student={!(book.profile.held.ppl || book.profile.held.cpl || book.profile.held.atpl)}
-            starting={Object.keys(book.profile.held).length === 0 && isSnoozed('first-step')}
+            starting={Object.keys(book.profile.held).length === 0 && isSnoozed('just-starting')}
           />
         )}
         {!setup && tab === 'profile' && <ProfileView lb={lb} onSetup={openSetup} at={profileAt} />}

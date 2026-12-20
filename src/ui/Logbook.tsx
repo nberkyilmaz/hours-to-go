@@ -290,7 +290,9 @@ export function LogbookView({ entries, onNew, onEdit, onSetup, student, starting
                 const landings = e.dayLandings + e.nightLandings;
                 return (
                   <li key={e.id} className="log-entry">
-                    <button type="button" className="log-row" onClick={() => onEdit(e)} aria-label={t('Edit the {date} entry', { date: e.date })}>
+                    {/* Named by what it shows, so "tap Nov 8" said to a phone finds it; a screen reader hears Edit first. */}
+                    <button type="button" className="log-row" onClick={() => onEdit(e)}>
+                      <span className="sr-only">{t('Edit')} </span>
                       <span className="c-date">{shortDate(e.date)}</span>
                       <span className="c-aircraft">
                         {[e.aircraft, e.registration].filter(Boolean).join(' ') || (e.forward ? t('All types') : <span className="muted">{t('Aircraft not entered')}</span>)}
