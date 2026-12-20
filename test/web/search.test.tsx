@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
 import { byMonth, matches, shortDate } from '../../src/model/search';
-import { emptyLogbook, rememberWelcomed, saveGuestLogbook, snooze } from '../../src/model/store';
+import { emptyLogbook, isSnoozed, rememberWelcomed, saveGuestLogbook } from '../../src/model/store';
 import { line, profile } from './fixtures';
 
 const flight = line('2026-11-08', { seDayDual: 1.3, xcDayDual: 1.3 }, { aircraft: 'C172', registration: 'C-GABC', from: 'CYKF', to: 'CYSN', remarks: 'Crosswind landings' });
@@ -73,7 +73,7 @@ describe('the Logbook screen', () => {
   it('shows months and plain words, and a tap opens the flight', async () => {
     const list = await open([flight]);
     expect(within(list).getByRole('heading', { name: 'November 2026' })).toBeTruthy();
-    const row = within(list).getByRole('button', { name: 'Edit the 2026-11-08 entry' });
+    const row = within(list).getByRole('button', { name: /^Edit Nov 8 C172 C-GABC/ });
     expect(row.textContent).toContain('Nov 8');
     expect(row.textContent).toContain('CYKF → CYSN');
     fireEvent.click(row);
@@ -83,7 +83,7 @@ describe('the Logbook screen', () => {
   it('gives remarks a column on a wide screen, only when a flight has some', async () => {
     let list = await open([flight, solo]);
     expect(list.querySelectorAll('.c-remarks')).toHaveLength(2);
-    expect(within(list).getByRole('button', { name: 'Edit the 2026-11-08 entry' }).querySelector('.c-remarks')?.textContent).toBe('Crosswind landings');
+    expect(within(list).getByRole('button', { name: /^Edit Nov 8/ }).querySelector('.c-remarks')?.textContent).toBe('Crosswind landings');
     expect(document.querySelector('.log-head')?.textContent).toContain('Remarks');
     cleanup();
     list = await open([solo]);
@@ -140,14 +140,25 @@ describe('the Logbook screen', () => {
   });
 
   it('starts someone just starting at their first flight, not at a paper logbook', async () => {
-    snooze('first-step');
     saveGuestLogbook(emptyLogbook());
     render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'I’m just starting' }));
     fireEvent.click(await screen.findByRole('button', { name: /^Logbook/ }));
     const empty = screen.getByRole('heading', { name: 'No flights logged yet' }).closest('section')!;
     expect(within(empty).getByRole('button', { name: 'Log a flight' }).className).toContain('primary');
     expect(screen.queryByRole('button', { name: 'Add paper logbook totals' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Hours on paper already? Set up from your paper logbook' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Which licences and ratings do you hold?' })).toBeTruthy();
+  });
+
+  it('doesn’t take leaving the setup for just starting', async () => {
+    saveGuestLogbook(emptyLogbook());
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up step by step' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Finish later' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Logbook/ }));
+    const empty = screen.getByRole('heading', { name: 'No flights logged yet' }).closest('section')!;
+    expect(within(empty).getByRole('button', { name: 'Set up from your paper logbook' }).className).toContain('primary');
+    expect(isSnoozed('first-step')).toBe(true);
   });
 });

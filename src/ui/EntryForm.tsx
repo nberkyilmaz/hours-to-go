@@ -118,7 +118,9 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, licens
   const b0 = initial.breakdown ?? blankBreakdown();
   // Saved with the nine boxes, before totals could be split at the PPL (D73): they stay as they were.
   const nineBoxes = b0.afterPpl === 'some';
-  const [entry, setEntry] = useState<Entry>(initial);
+  // Solo is a tick on the line as well as a choice in the quick form: landed with the clock, the choice comes back from
+  // what was kept, and the tick has to come with it.
+  const [entry, setEntry] = useState<Entry>(() => (quickStart?.kind ? { ...initial, solo: quickStart.kind === 'solo' } : initial));
   // Null is the paper columns: a flight that doesn't fit the quick form opens there.
   const [quick, setQuick] = useState<Quick | null>(() => {
     if (layout !== 'flight') return null;
@@ -488,7 +490,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, licens
   );
 
   const route = entry.from || entry.to ? `${entry.from || '—'} → ${entry.to || '—'}` : '';
-  const where = [entry.date === today() ? t('Today') : entry.date, [entry.aircraft, entry.registration].filter(Boolean).join(' '), route].filter(Boolean).join(' · ');
+  const where = [entry.date === today() ? t('Today') : dateText(entry.date), [entry.aircraft, entry.registration].filter(Boolean).join(' '), route].filter(Boolean).join(' · ');
 
   const remarks = (
     <Field id="f-remarks" label={t('Remarks')}>
@@ -501,7 +503,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, licens
       {showWhere ? (
         whereFields
       ) : (
-        <button type="button" className="quick-where" onClick={() => setShowWhere(true)} aria-label={t('Change the date, aircraft or route: {where}', { where })}>
+        <button type="button" className="quick-where" onClick={() => setShowWhere(true)}>
           <span>{where}</span>
           <span className="quick-change">{t('Change')}</span>
         </button>

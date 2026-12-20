@@ -57,6 +57,8 @@ export function ProgressView({ book, updateProfile, onFly, onProfile, onStartClo
           onSetup={onSetup}
           onDone={() => {
             snooze('first-step');
+            // Said only by "I'm just starting": leaving the setup puts the card away too, but says nothing about the pilot.
+            if (Object.keys(book.profile.held).length === 0) snooze('just-starting');
             setSettled(true);
           }}
         />
@@ -374,8 +376,9 @@ function GoalDetail({ result: r, progress, profile, updateProfile, pace, entries
               <div className="hero-hours">
                 {progress.need > 0 && (
                   <span className="hero-figure">
-                    {formatHours(progress.flown)}
-                    <small>{' '}{t('of')}{' '}{formatHours(progress.need)}{' '}{t('h')}</small>
+                    {/* The space is outside the small, so on the narrowest phones "of 200.0 h" can go to the next line. */}
+                    {formatHours(progress.flown)}{' '}
+                    <small>{t('of')}{' '}{formatHours(progress.need)}{' '}{t('h')}</small>
                   </span>
                 )}
                 <span className="stat-label">{progress.left > 0 ? t('at least {hours} h to go', { hours: formatHoursUp(progress.left) }) : progress.need > 0 ? t('All hours flown') : t('No minimum hours')}</span>

@@ -2320,8 +2320,9 @@ button.log-row:hover {
   width: 5%;
 }
 
+/* Room for C-FWXY, the widest of Canadian marks; the rest goes to the remarks. */
 .print-table .c-reg {
-  width: 5.5%;
+  width: 4.75%;
 }
 
 .print-table .c-place {
@@ -2333,7 +2334,7 @@ button.log-row:hover {
 }
 
 .print-table .c-remarks {
-  width: 11.5%;
+  width: 12.25%;
 }
 
 .print-notes dl {
@@ -3714,10 +3715,11 @@ input.narrow {
   white-space: nowrap;
 }
 
-/* Seven labels don't fit across a phone: only the step being done is named. */
+/* Seven labels don't fit across a phone: only the step being done is named. The others are still read out, so a
+   screen reader hears which step each number is: hidden by colour, not taken out. */
 @media (max-width: 599px) {
   .setup-steps button:not([aria-current='step']) .setup-step-label {
-    visibility: hidden;
+    color: transparent;
   }
 
   .setup-steps [aria-current='step'] .setup-step-label {

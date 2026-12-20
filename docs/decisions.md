@@ -1327,6 +1327,30 @@ The last of the same look's findings:
 - **The guest banner says what the profile is for.** It has no button of its own, since Create profile is right
   above it; it now says a free profile keeps the logbook from being lost.
 
+### D83. Named by what they show, 320 px wide, and a review's fixes
+An automated check (axe, WCAG 2.1 AA and best practice) over every screen, at 390 and 1280 px, light and dark, in
+English and French, the setup's steps, a form with its errors and the welcome's tabs:
+- **A row of the Logbook is named by what it shows.** It was "Edit the 2026-09-02 entry" while it showed "Sep 2 C172
+  …", so a pilot saying "tap Sep 2" to a phone found nothing. A screen reader still hears Edit first. The quick form's
+  date, aircraft and route button the same, with the date in words.
+- **The setup's steps keep their names on a phone.** Only the step being done shows its name there; the others were
+  hidden in a way that took the name away from screen readers too.
+- It found nothing else: contrast, labels, landmarks and headings held in both themes and languages.
+
+At 320 px, the narrowest phones and a large text zoom, Progress's "105.0 of 200.0 h" was wider than the screen and the
+whole page moved sideways under the thumb; "of 200.0 h" can go to the next line now.
+
+A review of D79 to D82 by someone who didn't write them found:
+- **Solo kept with the clock landed as PIC.** The choice came back on Landed and the solo tick didn't, so the time
+  counted as PIC without solo, and the new question about PIC before a licence asked about it.
+- **A cross-country kept with the clock came back going home.** Ticking Cross-country empties To, but an empty field
+  wasn't kept, so the last flight's field filled it in again and nothing asked where the flight went.
+- **Remarks clipped where they couldn't be read.** The remarks column had lost room to From and To, and a 26-character
+  remark, short enough to stay off the sheet of remarks in full, no longer fit its box. Registration gives up what it
+  doesn't use, and a row keeps 22 characters, which fit; anything longer is on the sheet.
+- **Leaving the setup made a pilot "just starting".** The Logbook now goes by "I'm just starting" itself.
+- **Undo after cancelling the clock could replace a clock started since.** It leaves that one running.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done

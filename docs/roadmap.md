@@ -117,11 +117,16 @@ A and B come before the trial with students. These collide with recorded decisio
 its decision updated when it's built: F1 with D6 and D10, F5 with D18, F11 with D27.
 
 **Then, to make it excellent** (the owner wants these too):
-- **A "Landed" shortcut**: long-press the icon and log with one number, or a timer.
+- ~~**A "Landed" shortcut**: long-press the icon and log with one number, or a timer.~~ Done (D59): the flight clock,
+  from the form or a home-screen shortcut, and Landed opens the form with the time.
 - ~~**"I flew this"**~~ Done (D51): on Your next flight, opening the form already filled in.
-- **Training drawn as a flight plan**, with waypoints: first solo, written exam, flight test.
-- **A what-if slider for pace**: "twice a week: done by February, about $X".
-- **Shareable milestone cards**: "First solo at 14.2 h".
+- ~~**Training drawn as a flight plan**, with waypoints: first solo, written exam, flight test.~~ Done (D60): the route.
+- ~~**A what-if slider for pace**: "twice a week: done by February, about $X".~~ Done (D58).
+- ~~**Shareable milestone cards**: "First solo at 14.2 h".~~ Done (D61).
+
+**Second fresh look (2026-12-20).** A reviewer who didn't build it went through logging, the Logbook, print, share,
+the clock, a first visit and French on a phone. Everything it found is fixed (D79 to D82), with an accessibility sweep
+and a review of those fixes after (D83).
 
 ### From the owner's own logbook (2026-11-18)
 

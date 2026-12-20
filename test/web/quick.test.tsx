@@ -261,6 +261,8 @@ describe('logging a flight', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Edit/ }));
     const dialog = screen.getByRole('dialog');
     expect(document.activeElement).not.toBe(screen.getByLabelText('Flight time, in hours'));
+    // Named by what it says, with the date in words, so it can be asked for by voice.
+    expect(within(dialog).getByRole('button', { name: 'October 1, 2026 · C172 C-GABC · CYKF → CYKF Change' })).toBeTruthy();
     time('1.5');
     save(dialog);
     await closed();

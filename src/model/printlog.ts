@@ -6,8 +6,12 @@ import { COUNT_COLUMNS, TIME_COLUMNS, type Column, type Entry } from './entry';
 import { t } from '../i18n';
 
 export const ROWS_PER_PAGE = 26;
-/** What fits on a row. Anything longer is cut short there and written out in full after the last page. */
-export const REMARKS_SHOWN = 26;
+/**
+ * What fits on a row: the remarks column has about 88 pt on a letter page, and 22 characters of ordinary text in 7.5 pt
+ * Arial take 73 to 79 (airport codes in capitals, 89). Anything longer is cut short there and written out in full after
+ * the last page, so nothing is clipped where it can't be read.
+ */
+export const REMARKS_SHOWN = 22;
 
 export type ColumnTotals = Record<Column, number>;
 
