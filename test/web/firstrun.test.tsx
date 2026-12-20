@@ -24,28 +24,35 @@ describe('an empty logbook', () => {
   it('asks once where the pilot is, and a beginner can say so', async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'I’m just starting' }));
-    expect(screen.queryByRole('button', { name: /Add my hours/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Set up step by step' })).toBeNull();
     cleanup();
     render(<App />);
     await screen.findByLabelText('Working on');
-    expect(screen.queryByRole('button', { name: /Add my hours/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Set up step by step' })).toBeNull();
   });
 
   it('takes the licences held, and moves on to the first one not held', async () => {
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: 'I already hold a licence' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up step by step' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Private Pilot Licence — Aeroplane' }));
     expect(loadGuestLogbook().profile.held.ppl).toEqual({ date: '' });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(loadGuestLogbook().profile.focus).toBe('night');
+    expect((screen.getByRole('radio', { name: 'Night Rating — Aeroplane' }) as HTMLInputElement).checked).toBe(true);
+    // What's held isn't offered as something to work on.
+    expect(screen.queryByRole('radio', { name: 'Private Pilot Licence — Aeroplane' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Finish later' }));
     expect(((await screen.findByLabelText('Working on')) as HTMLSelectElement).value).toBe('night');
   });
 
   it('asks what the pilot is working on, since the next in line often isn’t it', async () => {
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: 'I already hold a licence' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up step by step' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Private Pilot Licence — Aeroplane' }));
-    fireEvent.change(screen.getByLabelText('Working on now'), { target: { value: 'cpl' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Commercial Pilot Licence — Aeroplane' }));
     expect(loadGuestLogbook().profile.focus).toBe('cpl');
+    fireEvent.click(screen.getByRole('button', { name: 'Finish later' }));
     expect(((await screen.findByLabelText('Working on')) as HTMLSelectElement).value).toBe('cpl');
   });
 });
@@ -59,14 +66,16 @@ describe('getting set up', () => {
     expect(await screen.findByText('After your first lesson, tap + to log it.')).toBeTruthy();
   });
 
-  it('asks a licensed pilot when they got the PPL, and keeps the way to add hours', async () => {
+  it('asks a licensed pilot when they got the PPL, then for the totals', async () => {
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: 'I already hold a licence' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up step by step' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Private Pilot Licence — Aeroplane' }));
-    fireEvent.change(await screen.findByLabelText('When did you get your PPL?'), { target: { value: '2024-05-01' } });
+    expect(screen.getByText('Your PPL’s date matters: CPL training only counts from that day.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Issued'), { target: { value: '2024-05-01' } });
     expect(loadGuestLogbook().profile.held.ppl).toEqual({ date: '2024-05-01' });
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    expect(screen.getByRole('button', { name: /Add my hours/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hours' }));
+    fireEvent.click(screen.getByRole('button', { name: /Copy my paper totals/ }));
+    expect(within(screen.getByRole('dialog')).getByText(/total to date/)).toBeTruthy();
   });
 
   it('doesn’t raise alarms about currency before a flight is logged', async () => {

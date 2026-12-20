@@ -1159,13 +1159,26 @@ totals at the PPL bigger than now refused. Edge at 390 px with a CPL student's 1
 night landings where night dual and night PIC were both in the totals, saved 52.3 h and 52.7 h, and the logbook shows
 the two lines. The footer had said the time since the PPL instead of what was typed; it says what was typed.
 
+## Phase 56: one setup for a pilot with paper hours (2026-12-20)
+
+The second of the two items left from the owner's logbook (D74). A pilot with paper hours now goes through one page,
+a step at a time: licences, goal, medical, totals, what's already done, recent flying, and where that leaves them.
+The first card on an empty logbook, the empty Logbook, Profile and the catch-up on Progress all open it.
+
+**Checked.** 8 tests for the setup (each step in order with the focus on its question, the recent flying only for a
+licensed pilot, the totals staying in the setup, Finish later, the browser's Back, the tabs, opening from the Logbook
+and Profile, the last step and Log a flight from it), and the first-run tests rewritten through it. Edge at 390 px and
+1280 px with a CPL student's totals split at the PPL: the card ran wider than a phone, now held to it; the + covered
+the step's buttons, now hidden in the setup; the masthead's Create profile changed tab under the setup without leaving
+it, now it leaves.
+
 ## Where things stand
 
-- 523 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 531 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
   notices 12, the quick form 17, Progress 13, the logbook 9, first run and trust 18, signed in 6,
-  offline on the screen 9, log again and the cost a month 6, current to fly 25, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
+  offline on the screen 9, log again and the cost a month 6, current to fly 25, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, the setup 8, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.
 - Live at <https://nberkyilmaz.com/hours-to-go/>, API at `https://hours-to-go-api.nberkyilmaz.com`.

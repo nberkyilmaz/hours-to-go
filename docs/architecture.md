@@ -58,6 +58,8 @@ hours-to-go/
 │       ├── Finish.tsx          when the goal's minimum is flown at the pilot's pace
 │       ├── NextFlight.tsx      the flight to fly next, what it counts toward, and that the instructor decides
 │       ├── Welcome.tsx         a first visit: what the app is, the sign-up form, go on without (D27)
+│       ├── Setup.tsx           the setup from a paper logbook, one step at a time (D74)
+│       ├── Held.tsx            the licences held with their dates (Profile and the setup)
 │       ├── Logbook.tsx         empty state, totals tiles, column totals, by-type table, entry list/cards
 │       ├── EntryForm.tsx       the flight / FTD / paper-totals form and its questions
 │       ├── Profile.tsx         AuthForm: sign up, sign in, forgot password (also on the welcome);
@@ -347,6 +349,8 @@ delete all its email and reset links.
   the training-window box for CPL and Class 4; every requirement with a bar, figures, notes, credits
   and hints; milestones are ticked from the status circle and take a date and mark; under each written
   exam, a "Can you write the … yet?" checklist with the photo-ID reminder. Below, a card per goal.
+- **Setup** (D74): in place of the tab, one question at a time: licences, goal, medical, paper totals, what's
+  already done, recent flying, and where that leaves the pilot. Every step saves; Back and the tabs leave it.
 - **Logbook**: empty, one card saying where to start (paper totals first, then a flight or FTD
   session). Otherwise Log a flight, Log FTD session, Add paper logbook totals; totals tiles;
   "Every column, laid out like your paper logbook"; "By aircraft type"; the entry list. Entries open

@@ -29,7 +29,8 @@ describe('the app as a guest', () => {
 
   it('takes paper logbook totals and shows what is left for IFR Group 3', async () => {
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /Add my hours/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Logbook/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add paper logbook totals' }));
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText(/total to date/)).toBeTruthy();
@@ -89,7 +90,8 @@ describe('the app as a guest', () => {
   it('takes paper totals in one entry, with the questions the columns can’t answer', async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'Mark PPL as held' }));
-    fireEvent.click(await screen.findByRole('button', { name: /Add my hours/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Logbook/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add paper logbook totals' }));
     type('Single-engine day Dual', '40');
     type('Single-engine night Dual', '5');
     type('Single-engine night PIC', '3.5');

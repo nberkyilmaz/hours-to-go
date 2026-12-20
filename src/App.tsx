@@ -12,6 +12,7 @@ import { ProfileView } from './ui/Profile';
 import { ProgressView } from './ui/Progress';
 import { PrintLog } from './ui/PrintLog';
 import { ResetPassword } from './ui/ResetPassword';
+import { Setup } from './ui/Setup';
 import { Shared } from './ui/Shared';
 import { StopReminders } from './ui/StopReminders';
 import { Welcome } from './ui/Welcome';
@@ -255,6 +256,50 @@ export function App() {
   const [toast, setToast] = useState<Toast | null>(null);
   const [moment, setMoment] = useState<Moment | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
+  // Setting up from a paper logbook, one step at a time (D74), in place of the tab it was opened from.
+  const [setup, setSetup] = useState(false);
+  const setupInHistory = useRef(false);
+  const openSetup = () => {
+    if (!setupInHistory.current) {
+      window.history.pushState({ setup: true }, '');
+      setupInHistory.current = true;
+    }
+    setSetup(true);
+    toTop();
+  };
+  /** `next` waits for Back to finish: a form opened before it would have its own history entry undone. */
+  const closeSetup = (to?: Tab, next?: () => void) => {
+    if (setupInHistory.current) {
+      setupInHistory.current = false;
+      if (next) {
+        const onPop = () => {
+          window.removeEventListener('popstate', onPop);
+          next();
+        };
+        window.addEventListener('popstate', onPop);
+      }
+      window.history.back();
+    } else {
+      next?.();
+    }
+    setSetup(false);
+    snooze('first-step');
+    if (to) setTab(to);
+    toTop();
+  };
+  /** A tab, leaving the setup if it's open. */
+  const goTo = (to: Tab) => (setup ? closeSetup(to) : setTab(to));
+  // Back leaves it, as it would a page. A form opened over it takes Back for itself first.
+  useEffect(() => {
+    const onBack = () => {
+      if (setupInHistory.current && (window.history.state as { setup?: boolean } | null)?.setup !== true) {
+        setupInHistory.current = false;
+        setSetup(false);
+      }
+    };
+    window.addEventListener('popstate', onBack);
+    return () => window.removeEventListener('popstate', onBack);
+  }, []);
   // Going down the page, the + steps aside so it isn't over what's being read.
   const [scrolling, setScrolling] = useState(false);
   useEffect(() => {
@@ -276,8 +321,8 @@ export function App() {
   const entries = lb.book.entries;
 
   useEffect(() => {
-    document.title = `${TABS.find((t) => t.id === tab)?.label} · Hours to Go`;
-  }, [tab]);
+    document.title = `${setup ? t('Set up') : TABS.find((t) => t.id === tab)?.label} · Hours to Go`;
+  }, [tab, setup]);
 
   // Out of the address bar and the history once read, so the link isn't bookmarked or shared. Except
   // a read-only link, which an instructor is meant to come back to.
@@ -375,7 +420,8 @@ export function App() {
           },
           progress: false,
         });
-        setTab('progress');
+        // In the setup, the next step is what comes next.
+        if (!setup) setTab('progress');
         return ok;
       }
       const card = flown && momentCard(flown, goalById(lb.book.profile.focus).short);
@@ -522,28 +568,36 @@ export function App() {
         </div>
         <nav className="tabs" aria-label={t('Sections')}>
           {TABS.map(({ id, label, Icon }) => (
-            <button key={id} type="button" className="tab" aria-current={tab === id ? 'page' : undefined} onClick={() => (tab === id ? toTop() : setTab(id))}>
+            <button
+              key={id}
+              type="button"
+              className="tab"
+              aria-current={tab === id && !setup ? 'page' : undefined}
+              onClick={() => (setup ? goTo(id) : tab === id ? toTop() : setTab(id))}
+            >
               <Icon />
               <span>{label}</span>
             </button>
           ))}
         </nav>
-        <button type="button" className="btn primary small topbar-log" onClick={() => startEntry('flight')}>
-          <PlusIcon />{' '}{t('Log a flight')}
-        </button>
+        {!setup && (
+          <button type="button" className="btn primary small topbar-log" onClick={() => startEntry('flight')}>
+            <PlusIcon />{' '}{t('Log a flight')}
+          </button>
+        )}
         {mode.kind === 'account' ? (
-          <SaveState sync={lb.sync} onClick={() => setTab('profile')} />
+          <SaveState sync={lb.sync} onClick={() => goTo('profile')} />
         ) : (
           <div className="topbar-end">
             <span className="save-state is-local">{t('Saved on this device only')}</span>
-            <button type="button" className="btn primary small" onClick={() => setTab('profile')}>
+            <button type="button" className="btn primary small" onClick={() => goTo('profile')}>
               {t('Create profile')}
             </button>
           </div>
         )}
       </header>
 
-      <main className={`main${tab === 'log' ? ' main-wide' : ''}`}>
+      <main className={`main${tab === 'log' && !setup ? ' main-wide' : ''}`}>
         {lb.error && (
           <div className="banner danger" role="alert">
             <span>{lb.error}</span>
@@ -562,29 +616,38 @@ export function App() {
         )}
         {notices[0]}
 
-        {tab === 'progress' && (
+        {setup && (
+          <Setup
+            book={book}
+            updateProfile={lb.updateProfile}
+            onAddTotals={() => startEntry('forward')}
+            onEdit={editEntry}
+            onAnswer={(entry) => void lb.saveEntry(entry)}
+            onAnswerInForm={(entry) => setDraft({ entry, isNew: false, layout: 'forward', askAfterPpl: true })}
+            onClose={(then) => closeSetup('progress', then === 'flight' ? () => startEntry('flight') : undefined)}
+          />
+        )}
+        {!setup && tab === 'progress' && (
           <ProgressView
             book={book}
             updateProfile={lb.updateProfile}
-            onAddHours={() => {
-              setTab('log');
-              startEntry('forward');
-            }}
             onFly={(line) => startEntry(line.ftd ? 'ftd' : 'flight', line)}
             onProfile={() => setTab('profile')}
             onStartClock={clock === null ? () => setClock(startClock()) : undefined}
             onAnswer={(entry) => void lb.saveEntry(entry)}
             onAnswerInForm={(entry) => setDraft({ entry, isNew: false, layout: 'forward', askAfterPpl: true })}
+            onSetup={openSetup}
           />
         )}
-        {tab === 'log' && (
+        {!setup && tab === 'log' && (
           <LogbookView
             entries={book.entries}
             onNew={startEntry}
             onEdit={editEntry}
+            onSetup={openSetup}
           />
         )}
-        {tab === 'profile' && <ProfileView lb={lb} />}
+        {!setup && tab === 'profile' && <ProfileView lb={lb} onSetup={openSetup} />}
       </main>
 
       {toast ? (
@@ -592,7 +655,7 @@ export function App() {
           toast={toast}
           onDone={clearToast}
           onProgress={
-            tab === 'progress'
+            tab === 'progress' || setup
               ? null
               : () => {
                   setTab('progress');
@@ -606,7 +669,7 @@ export function App() {
         />
       ) : clock !== null ? (
         <FlightClock start={clock} onLanded={landed} onCancel={stopClock} />
-      ) : (
+      ) : setup ? null : (
         <button type="button" className={`fab${scrolling ? ' is-away' : ''}`} aria-label={t('Log a flight')} onClick={() => startEntry('flight')}>
           <PlusIcon />
         </button>

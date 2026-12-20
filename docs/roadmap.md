@@ -129,9 +129,8 @@ The owner's real hours turned up the fixes in D70. What else the same run showed
 
 - ~~**Progress is long on a phone**: about 3,000 px for the CPL, with the plan (price, route, what-if, cost) before
   the list of requirements.~~ A link to the list (D71).
-- **One walk-through for a pilot with paper hours**: licences and their dates, what they're working on, the medical,
-  the totals, the questions, the last landings and the exams already passed, in that order. Today these are spread
-  over the first card, "A few things your hours can't show", Current to fly and Profile.
+- ~~**One walk-through for a pilot with paper hours**: licences and their dates, what they're working on, the medical,
+  the totals, the questions, the last landings and the exams already passed, in that order.~~ Done (D74).
 - ~~**Paper totals in two lines, up to the PPL and since**, offered in the totals form. The CPL then counts by date
   and needs none of the nine boxes under "Some of it".~~ Done (D73).
 - ~~**The 12-month flight review** that can stand in for the 5 years (CAR 401.05(1)(b)).~~ Done (D71).
