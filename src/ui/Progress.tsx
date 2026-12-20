@@ -245,6 +245,7 @@ function firstSoloDate(entries: readonly Entry[]): string | null {
 
 function ShareProgress({ result, progress, entries }: { result: GoalResult; progress: GoalProgress; entries: readonly Entry[] }) {
   const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
   const facts = factsOf(result, progress);
   // The first solo's card stays to hand after its sheet has closed (D68).
   const solo = result.goal.id === 'ppl' ? firstSoloDate(entries) : null;
@@ -262,12 +263,19 @@ function ShareProgress({ result, progress, entries }: { result: GoalResult; prog
           className="link"
           onClick={() => {
             setFailed(false);
-            shareCard(card).catch(() => setFailed(true));
+            setSaved(null);
+            shareCard(card).then(setSaved, () => setFailed(true));
           }}
         >
           {label}
         </button>
       ))}
+      {saved && (
+        <span className="hint" role="status">
+          {' '}
+          {t('Saved as {name}, with your downloads.', { name: saved })}
+        </span>
+      )}
       {failed && (
         <span className="field-error" role="alert">
           {' '}

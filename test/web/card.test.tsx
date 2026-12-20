@@ -78,14 +78,14 @@ describe('the picture', () => {
     const createObjectURL = vi.fn(() => 'blob:card');
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    await shareCard(facts);
+    expect(await shareCard(facts)).toMatch(/^hours-to-go-\d{4}-\d{2}-\d{2}\.png$/);
     expect(createObjectURL).toHaveBeenCalledOnce();
     expect(click).toHaveBeenCalledOnce();
   });
 
   it('doesn’t treat closing the share sheet as a failure', async () => {
     Object.assign(navigator, { canShare: () => true, share: vi.fn(async () => Promise.reject(new DOMException('no', 'AbortError'))) });
-    await expect(shareCard(facts)).resolves.toBeUndefined();
+    await expect(shareCard(facts)).resolves.toBeNull();
   });
 });
 
@@ -124,6 +124,16 @@ describe('on the screen', () => {
     render(<App />);
     await screen.findByRole('button', { name: 'Share my progress' });
     expect(screen.queryByRole('button', { name: 'Share my first solo' })).toBeNull();
+  });
+
+  it('says where the picture went when it was saved, not shared', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:card'), revokeObjectURL: vi.fn() }));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    Object.assign(navigator, { canShare: undefined });
+    seed([line('2026-10-01', { seDayDual: 9 })]);
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Share my progress' }));
+    expect((await screen.findByText(/^Saved as hours-to-go-.*\.png, with your downloads\.$/)).getAttribute('role')).toBe('status');
   });
 
   it('isn’t offered with nothing to show yet', async () => {

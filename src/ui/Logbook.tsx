@@ -22,6 +22,10 @@ interface Props {
   onEdit: (entry: Entry) => void;
   /** Opens the setup from a paper logbook (D74). */
   onSetup: () => void;
+  /** No PPL, CPL or ATPL held: solo time is what a student counts, and their PIC is all solo. */
+  student: boolean;
+  /** Said on Progress they're just starting, so the paper logbook isn't what they need first. */
+  starting: boolean;
 }
 
 type Sums = Record<Column, number> & Pick<Derived, 'total' | 'dual' | 'pic' | 'copilot' | 'night' | 'xcPic' | 'inst' | 'solo'>;
@@ -57,7 +61,7 @@ interface ListColumn {
 /** Enough flights that finding one needs help. */
 const SEARCH_FROM = 6;
 
-export function LogbookView({ entries, onNew, onEdit, onSetup }: Props) {
+export function LogbookView({ entries, onNew, onEdit, onSetup, student, starting }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<LogFilter>('all');
   const sums = useMemo(() => addUp(entries), [entries]);
@@ -96,6 +100,9 @@ export function LogbookView({ entries, onNew, onEdit, onSetup }: Props) {
   } as CSSProperties;
 
   const months = byMonth(sorted.filter((e) => matches(e, query, filter)));
+  // A phone hides the remarks, so a flight found by them would be on the list with no reason to see: its remark shows.
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const foundInRemarks = (e: Entry) => words.some((w) => e.remarks.toLowerCase().includes(w));
   const showing = months.reduce((n, m) => n + m.entries.length, 0);
   const tile = ([label, value]: [string, string]) => (
     <div key={label} className="tile">
@@ -103,22 +110,47 @@ export function LogbookView({ entries, onNew, onEdit, onSetup }: Props) {
       <dd>{value}</dd>
     </div>
   );
-  const mainTiles: [string, string][] = [
-    [t('Grand total'), formatHours(sums.total)],
-    [t('PIC'), formatHours(sums.pic)],
-    [t('Dual'), formatHours(sums.dual)],
-  ];
+  // The PPL and the CPL each ask for solo time, which the paper log keeps inside PIC. A student's PIC is all solo, so
+  // solo is the figure on top until there's a licence.
+  const picTile: [string, string] = [t('PIC'), formatHours(sums.pic)];
+  const soloTile: [string, string] = [t('Solo'), formatHours(sums.solo)];
+  const dualTile: [string, string] = [t('Dual'), formatHours(sums.dual)];
+  const mainTiles: [string, string][] = [[t('Grand total'), formatHours(sums.total)], ...(student ? [dualTile, soloTile] : [picTile, dualTile])];
   const moreTiles: [string, string][] = [
-    // The PPL and the CPL each ask for solo time, which the paper log keeps inside PIC.
-    [t('Solo'), formatHours(sums.solo)],
+    student ? picTile : soloTile,
     [t('Cross-country as PIC'), formatHours(sums.xcPic)],
     [t('Night'), formatHours(sums.night)],
-    [t('Actual + hood'), formatHours(sums.inst)],
+    // The same word as the list's Inst and the form's Hood and Actual IMC: instrument time is the two together.
+    [t('Instrument (actual + hood)'), formatHours(sums.inst)],
     ['FTD', formatHours(sums.ftd)],
     [t('Landings day / night'), `${sums.dayLandings} / ${sums.nightLandings}`],
   ];
 
   // Nothing logged yet: one card that says where to start, instead of eight totals of 0.0.
+  if (sorted.length === 0 && starting) {
+    return (
+      <section className="card empty-state" aria-labelledby="empty-title">
+        <h1 className="sr-only">{t('Logbook')}</h1>
+        <span className="empty-icon">
+          <BookIcon />
+        </span>
+        <h2 id="empty-title">{t('No flights logged yet')}</h2>
+        <p className="muted">{t('Log each flight as you fly it, and Progress counts it toward your licence.')}</p>
+        <div className="empty-actions">
+          <button type="button" className="btn primary" onClick={() => onNew('flight')}>
+            {t('Log a flight')}
+          </button>
+          <button type="button" className="btn" onClick={() => onNew('ftd')}>
+            {t('Log FTD session')}
+          </button>
+          <button type="button" className="link" onClick={onSetup}>
+            {t('Hours on paper already? Set up from your paper logbook')}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   if (sorted.length === 0) {
     return (
       <section className="card empty-state" aria-labelledby="empty-title">
@@ -271,7 +303,7 @@ export function LogbookView({ entries, onNew, onEdit, onSetup }: Props) {
                       </span>
                       <span className="c-sub">
                         <span className="c-route">{e.from || e.to ? `${e.from || '—'} → ${e.to || '—'}` : ''}</span>
-                        {withRemarks && <span className="c-remarks">{e.remarks}</span>}
+                        {withRemarks && <span className={`c-remarks${foundInRemarks(e) ? ' is-found' : ''}`}>{e.remarks}</span>}
                         <span className="c-figures">
                           {listColumns.map((c) => (
                             <span key={c.key} className="num" data-key={c.key} data-label={c.label}>

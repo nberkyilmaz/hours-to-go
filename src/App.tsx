@@ -194,6 +194,7 @@ function MomentSheet({ moment, onUndo, onClose }: { moment: Moment; onUndo: () =
   const dialog = useRef<HTMLDialogElement>(null);
   const [picture, setPicture] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
   useEffect(() => {
     const d = dialog.current;
     if (d && typeof d.showModal === 'function') d.showModal();
@@ -225,6 +226,11 @@ function MomentSheet({ moment, onUndo, onClose }: { moment: Moment; onUndo: () =
               {t('Couldn’t make the picture.')}
             </p>
           )}
+          {saved && (
+            <p className="hint" role="status">
+              {t('Saved as {name}, with your downloads.', { name: saved })}
+            </p>
+          )}
         </div>
         <div className="sheet-foot">
           <button type="button" className="link" onClick={onUndo}>
@@ -238,7 +244,8 @@ function MomentSheet({ moment, onUndo, onClose }: { moment: Moment; onUndo: () =
             className="btn primary"
             onClick={() => {
               setFailed(false);
-              shareCard(moment.card).catch(() => setFailed(true));
+              setSaved(null);
+              shareCard(moment.card).then(setSaved, () => setFailed(true));
             }}
           >
             {t('Share')}
@@ -601,9 +608,9 @@ export function App() {
   }
   if (mode.kind === 'guest' && !mode.offline && hasContent(book) && !hideGuestNudge && tab !== 'profile') {
     notices.push(
-      // The top bar's Create profile is right above it, so it needs no button of its own.
+      // The top bar's Create profile is right above it, so it needs no button of its own; it says what that's for.
       <div className="banner">
-        <span>{t('Your logbook is only on this device.')}</span>
+        <span>{t('Your logbook is only on this device. Save it to a free profile so you can’t lose it.')}</span>
         <button
           type="button"
           className="link"
@@ -720,6 +727,8 @@ export function App() {
             onNew={startEntry}
             onEdit={editEntry}
             onSetup={openSetup}
+            student={!(book.profile.held.ppl || book.profile.held.cpl || book.profile.held.atpl)}
+            starting={Object.keys(book.profile.held).length === 0 && isSnoozed('first-step')}
           />
         )}
         {!setup && tab === 'profile' && <ProfileView lb={lb} onSetup={openSetup} at={profileAt} />}

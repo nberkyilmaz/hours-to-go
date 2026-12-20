@@ -125,7 +125,7 @@ describe('choosing a language', () => {
       const { container } = await french();
       fireEvent.click(await screen.findByRole('button', { name: 'Carnet' }));
       const tiles = [...container.querySelectorAll('.tile dt')].map((dt) => dt.textContent);
-      expect(tiles).toEqual(expect.arrayContaining(['CdB', 'Solo', 'Vol-voyage CdB', 'IMC réelles + capuchon']));
+      expect(tiles).toEqual(expect.arrayContaining(['CdB', 'Solo', 'Vol-voyage CdB', 'Instruments (IMC réelles + capuchon)']));
       expect(tiles).not.toContain('PIC');
     });
 

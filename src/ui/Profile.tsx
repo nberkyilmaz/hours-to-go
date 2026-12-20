@@ -252,8 +252,15 @@ export function AuthForm({ lb, tab: givenTab, onTabChange }: AuthFormProps) {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                aria-describedby={tab === 'signup' ? 'auth-length' : undefined}
+                // The hint under the box is left off a phone's first screen; this says it in no extra room.
+                placeholder={tab === 'signup' ? t('At least 8 characters') : undefined}
               />
-              {tab === 'signup' && <p className="hint auth-length">{t('At least 8 characters.')}</p>}
+              {tab === 'signup' && (
+                <p id="auth-length" className="hint auth-length">
+                  {t('At least 8 characters.')}
+                </p>
+              )}
             </div>
           )}
           {error && (
