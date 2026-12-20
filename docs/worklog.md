@@ -1231,13 +1231,23 @@ first and the server after; and the time check skipped for the line since is the
 
 **Checked.** 6 tests, each failing without its fix where it could be tried.
 
+## Phase 62: the flight clock (2026-12-20)
+
+From a second fresh look at the app, over the flows not looked at yet (logging, the Logbook, print, share, the clock,
+a first visit, French). Its first three findings, all the clock's (D79): a clock past 12 hours stranded the pilot on a
+phone, starting it from the form threw away what was chosen, and its × couldn't be undone.
+
+**Checked.** 4 tests (the forgotten clock at the top with the + back and cancelled from there, Undo after a cancel, the
+choices and remarks back on Landed and gone once saved, a kept draft read safely). Edge at 390 px: the banner at the
+top above Current to fly with the + in its place; Solo and the remarks back on Landed.
+
 ## Where things stand
 
-- 545 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 548 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
   notices 12, the quick form 17, Progress 15, the logbook 9, first run and trust 20, signed in 6,
-  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, the setup 9, Profile 7, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
+  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, the setup 9, Profile 7, French 28, the what-if slider 12, the flight clock 20, the route 10, cards to share 16, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.
 - Live at <https://nberkyilmaz.com/hours-to-go/>, API at `https://hours-to-go-api.nberkyilmaz.com`.
