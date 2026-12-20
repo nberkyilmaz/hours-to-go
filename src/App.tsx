@@ -8,7 +8,8 @@ import { goalById } from './rules/goals';
 import { momentOf } from './rules/moment';
 import { BookIcon, CloudCheckIcon, CloudOffIcon, CloudUpIcon, Mark, PlusIcon, ProgressIcon, UserIcon } from './ui/icons';
 import { LogbookView } from './ui/Logbook';
-import { ProfileView } from './ui/Profile';
+import { ProfileView, type ProfilePart } from './ui/Profile';
+import { REOPEN_KEY } from './ui/Language';
 import { ProgressView } from './ui/Progress';
 import { PrintLog } from './ui/PrintLog';
 import { ResetPassword } from './ui/ResetPassword';
@@ -22,6 +23,16 @@ import { drawCard, shareCard, type CardFacts } from './ui/card';
 import { clearClock, clockHours, clockMinutes, clockStart, startClock } from './model/clock';
 
 type Tab = 'progress' | 'log' | 'profile';
+
+/** The tab to open on: Progress, or the one a change of language was made from (D77). Forgotten once open. */
+function firstTab(): Tab {
+  try {
+    const reopen = sessionStorage.getItem(REOPEN_KEY);
+    return reopen === 'log' || reopen === 'profile' ? reopen : 'progress';
+  } catch {
+    return 'progress';
+  }
+}
 
 const TABS: { id: Tab; label: string; Icon: () => JSX.Element }[] = [
   { id: 'progress', label: t('Progress'), Icon: ProgressIcon },
@@ -244,7 +255,17 @@ function MomentSheet({ moment, onUndo, onClose }: { moment: Moment; onUndo: () =
 
 export function App() {
   const lb = useLogbook();
-  const [tab, setTab] = useState<Tab>('progress');
+  const [tab, setTab] = useState<Tab>(firstTab);
+  // Not in the line above: React may work out the first state twice, and the second time it would be gone.
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(REOPEN_KEY);
+    } catch {
+      // Nothing was kept, then.
+    }
+  }, []);
+  // Where on Profile to open, when a link elsewhere is about one part of it (D77).
+  const [profileAt, setProfileAt] = useState<ProfilePart | null>(null);
   // `clockTime` is the time from the flight clock, when that's where this line came from.
   const [draft, setDraft] = useState<{ entry: Entry; isNew: boolean; layout: FormLayout; clockTime?: string; askAfterPpl?: boolean } | null>(null);
   const [clock, setClock] = useState<number | null>(clockStart);
@@ -573,7 +594,12 @@ export function App() {
               type="button"
               className="tab"
               aria-current={tab === id && !setup ? 'page' : undefined}
-              onClick={() => (setup ? goTo(id) : tab === id ? toTop() : setTab(id))}
+              onClick={() => {
+                setProfileAt(null);
+                if (setup) goTo(id);
+                else if (tab === id) toTop();
+                else setTab(id);
+              }}
             >
               <Icon />
               <span>{label}</span>
@@ -632,7 +658,10 @@ export function App() {
             book={book}
             updateProfile={lb.updateProfile}
             onFly={(line) => startEntry(line.ftd ? 'ftd' : 'flight', line)}
-            onProfile={() => setTab('profile')}
+            onProfile={() => {
+              setProfileAt('held');
+              setTab('profile');
+            }}
             onStartClock={clock === null ? () => setClock(startClock()) : undefined}
             onAnswer={(entry) => void lb.saveEntry(entry)}
             onAnswerInForm={(entry) => setDraft({ entry, isNew: false, layout: 'forward', askAfterPpl: true })}
@@ -647,7 +676,7 @@ export function App() {
             onSetup={openSetup}
           />
         )}
-        {!setup && tab === 'profile' && <ProfileView lb={lb} onSetup={openSetup} />}
+        {!setup && tab === 'profile' && <ProfileView lb={lb} onSetup={openSetup} at={profileAt} />}
       </main>
 
       {toast ? (

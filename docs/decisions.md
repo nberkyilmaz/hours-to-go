@@ -1238,6 +1238,23 @@ From the same fresh look at the app on a phone (D75):
   with a blank box, read as a question left unanswered. It's a link, "Add a later date", until it's wanted.
 - **Logbook's "More" says what's in it**: FTD session, paper totals, print.
 
+### D77. Profile: the licences where a link says they are, and one place for settings
+"Change this in Profile", under the licences on Progress, opened Profile at the top: for a guest, the sign-up form,
+with the licences below it. The medical sat under the licences with no heading of its own. The language was a link at
+the very bottom, and choosing it reloaded the app onto Progress; the school's rates could only be set from Progress.
+
+- **A link about the licences opens Profile at them**, with the focus on their heading. The tab still opens at the top.
+- **The medical has its heading**, "Medical certificate", with Category, the exam date and the age below it.
+- **Settings, one card**: the language and the rates the prices use, each saying what it is now and how to change it.
+  The link at the bottom of the page goes; the rates stay on Progress too, where the price is.
+- **A new language reopens the tab it was chosen on.** The tab is kept for that one reload only, so opening the app
+  later still starts on Progress.
+- **Print is in Your data too**, beside the exports, as well as in the Logbook.
+
+Turned down:
+- **The sign-up form below the licences for a guest.** A guest who opens Profile from the tab or "Create profile"
+  comes to make one; the link about the licences now goes past it.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done

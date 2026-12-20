@@ -1192,13 +1192,24 @@ it's empty, a current row has a link instead of a blank date box, and Logbook's 
 px: wheeling over the flight form and the rates form moved the page under it by 2,000 px before and not at all now; a
 page scrolled to 1,500 px is still there after the form closes.
 
+## Phase 59: Profile (2026-12-20)
+
+"Change this in Profile" opens at the licences, the medical has its heading, a Settings card holds the language and
+the rates, the language reopens Profile after its reload, and Your data can print (D77).
+
+**Checked.** 6 tests (opening at the licences from Progress and at the top from the tab, the medical's heading, the
+settings and the rates form from them, the reload back to Profile once and to Progress after, print). Edge at 390 px
+and 1280 px: the heading came out under the top bar, now below it; switching to French went back to Progress in
+development, where React works out the first state twice and the first time had forgotten the tab: it's forgotten
+after the app opens instead.
+
 ## Where things stand
 
-- 533 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 539 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
   notices 12, the quick form 17, Progress 13, the logbook 9, first run and trust 18, signed in 6,
-  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, the setup 8, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
+  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, the setup 8, Profile 6, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.
 - Live at <https://nberkyilmaz.com/hours-to-go/>, API at `https://hours-to-go-api.nberkyilmaz.com`.
