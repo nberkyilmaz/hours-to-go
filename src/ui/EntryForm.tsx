@@ -10,6 +10,7 @@ import {
   asksSoloNightLandings,
   blankBreakdown,
   blankEntry,
+  choiceDoubts,
   dateText,
   derive,
   doubtsAbout,
@@ -48,6 +49,8 @@ interface Props {
   suggestions: Suggestions;
   /** The PPL issue date: '' when held but undated, undefined when no PPL is held. */
   pplDate: string | undefined;
+  /** A PPL, CPL or ATPL is held: PIC time that isn't solo needs one. */
+  licensed: boolean;
   /**
    * Resolves true once saved; the form stays open otherwise. `before` is the line up to the PPL, when paper totals are
    * split there (D73).
@@ -104,10 +107,13 @@ const TITLE: Record<FormLayout, { add: string; edit: string; discard: string }> 
   forward: { add: t('Totals from your paper logbook'), edit: t('Totals from your paper logbook'), discard: t('Discard this entry?') },
 };
 
+/** What's wrong with a box of hours, in the pilot's own decimals. */
+const notHours = () => t('Hours, like {decimal} or 1:18.', { decimal: decimal('1.3') });
+
 /** Reads a box; null when it isn't a number of the right kind. */
 const readCount = (s: string) => (s.trim() === '' ? 0 : /^\d+$/.test(s.trim()) ? Number(s.trim()) : null);
 
-export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave, onPplDate, onClose, onDelete, onLogAgain, clockTime, onStartClock, quickStart, askAfterPpl: openAtAfterPpl = false }: Props) {
+export function EntryForm({ initial, isNew, layout, suggestions, pplDate, licensed, onSave, onPplDate, onClose, onDelete, onLogAgain, clockTime, onStartClock, quickStart, askAfterPpl: openAtAfterPpl = false }: Props) {
   const legacy = initial.forward && !initial.breakdown;
   const b0 = initial.breakdown ?? blankBreakdown();
   // Saved with the nine boxes, before totals could be split at the PPL (D73): they stay as they were.
@@ -152,6 +158,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
   const [showMulti, setShowMulti] = useState(() => MULTI.some((g) => g.columns.some((c) => initial[c] > 0)));
   // What the last Save asked about, so that saving again means "yes, keep it".
   const [doubts, setDoubts] = useState<string[]>([]);
+  const doubtsOf = (e: Entry) => [...doubtsAbout(e, today()), ...choiceDoubts(e, { licensed, pplDate: pplDate ?? '' })];
   const [asking, setAsking] = useState(false);
   // Counts the failed saves, so each one takes the pilot to what's wrong.
   const [tried, setTried] = useState(0);
@@ -215,8 +222,9 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
       d.querySelector<HTMLElement>('#f-ppl-issued, #p-seDayDual, #f-after-dual')?.focus({ preventScroll: true });
       return;
     }
-    // The quick form starts at the time, the one thing that's always needed.
-    (d.querySelector<HTMLElement>('#q-time') ?? sheet.current)?.focus();
+    // A new flight starts at the time, the one thing that's always needed. One being changed, or landed with the
+    // clock's time, has it already: a phone's keyboard would only cover what's there to check.
+    ((isNew && !clockTime ? d.querySelector<HTMLElement>('#q-time') : null) ?? sheet.current)?.focus();
   }, []);
 
   // A phone's keyboard covers the screen without resizing it, so the sheet follows what's still
@@ -292,7 +300,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
     const bad: EntryErrors = {};
     for (const c of TIME_COLUMNS) {
       const m = parseDuration(text[c]);
-      if (m === null) bad[c] = 'Hours, like 1.3 or 1:18.';
+      if (m === null) bad[c] = notHours();
       line[c] = m ?? 0;
     }
     for (const c of COUNT_COLUMNS) {
@@ -312,7 +320,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
     if (soloAnswer === 'some') {
       for (const k of ['soloDay', 'soloNight', 'soloXc'] as const) {
         const m = parseDuration(soloText[k]);
-        if (m === null) bad[k] = 'Hours, like 1.3 or 1:18.';
+        if (m === null) bad[k] = notHours();
         b[k] = m ?? 0;
       }
     }
@@ -320,7 +328,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
     if (afterAnswer === 'some') {
       for (const f of AFTER_PPL_FIELDS) {
         const n = f === 'soloNightLandings' ? readCount(afterText[f]) : parseDuration(afterText[f]);
-        if (n === null) bad[`after.${f}`] = f === 'soloNightLandings' ? t('A whole number.') : 'Hours, like 1.3 or 1:18.';
+        if (n === null) bad[`after.${f}`] = f === 'soloNightLandings' ? t('A whole number.') : notHours();
         b.after[f] = n ?? 0;
       }
     }
@@ -336,7 +344,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
     const bad: EntryErrors = {};
     for (const c of TIME_COLUMNS) {
       const m = parseDuration(pplText[c]);
-      if (m === null) bad[`ppl.${c}`] = 'Hours, like 1.3 or 1:18.';
+      if (m === null) bad[`ppl.${c}`] = notHours();
       atPpl[c] = m ?? 0;
     }
     for (const c of COUNT_COLUMNS) {
@@ -347,7 +355,11 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
     return { ...splitAtPpl(now, atPpl, issued ?? ''), atPpl, bad };
   };
 
-  const { line: whole } = build();
+  const { line: whole, bad: wholeBad } = build();
+  // The columns of a flight that fits the quick form again, or has no time in it yet, can go back to it.
+  const unflown = TIME_COLUMNS.every((c) => whole[c] === 0) && whole.approaches === 0 && !(whole.dayLandings && whole.nightLandings);
+  const landedOnly = unflown ? { ...blankQuick(), night: whole.nightLandings > 0, landings: whole.dayLandings || whole.nightLandings } : null;
+  const backToQuick = layout === 'flight' && !quick && Object.keys(wholeBad).length === 0 ? (quickFrom(whole) ?? landedOnly) : null;
   const wholeTotal = derive(whole).total + whole.ftd;
   const askAfterPpl = forward && pplDate !== undefined && (pplDate === '' || entry.date >= pplDate) && wholeTotal > 0;
   const splitting = askAfterPpl && afterAnswer === 'some' && !nineBoxes;
@@ -390,7 +402,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
       setTried((n) => n + 1);
       return;
     }
-    const found = doubtsAbout(line, today());
+    const found = doubtsOf(line);
     if (found.join() !== doubts.join()) {
       setDoubts(found);
       if (found.length > 0) return;
@@ -424,7 +436,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
   );
 
   const problems = Object.keys(errors).length;
-  const stillDoubtful = doubts.length > 0 && doubts.join() === doubtsAbout(preview, today()).join();
+  const stillDoubtful = doubts.length > 0 && doubts.join() === doubtsOf(preview).join();
   const timeError = errors.time && <p className="field-error">{errors.time}</p>;
 
   const whereFields = (
@@ -639,6 +651,20 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
 
           {quickView}
           {!quick && whereFields}
+          {backToQuick && (
+            <button
+              type="button"
+              className="link quick-back"
+              onClick={() => {
+                setQuick(backToQuick);
+                setText((now) => ({ ...now, ...quickText(backToQuick) }));
+                setEntry((e) => ({ ...e, solo: backToQuick.kind === 'solo' }));
+                setErrors({});
+              }}
+            >
+              {t('Back to the quick form')}
+            </button>
+          )}
           {!quick && !forward && !ftd && (
             <details className="glossary">
               <summary>{t('What the columns mean')}</summary>
@@ -866,8 +892,8 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
                 </p>
               )}
               {problems === 0 && stillDoubtful && (
-                <p className="form-message" role="alert">
-                  {doubts.join(' ')}
+                <p className="form-message is-doubt" role="alert">
+                  {doubts.join('\n')}
                 </p>
               )}
               {!ftd && !quick && (

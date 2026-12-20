@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
+import { choiceDoubts } from '../../src/model/entry';
 import { blankQuick, quickFrom, quickText } from '../../src/model/quick';
 import { emptyLogbook, loadGuestLogbook, rememberWelcomed, saveGuestLogbook } from '../../src/model/store';
 import { goalById } from '../../src/rules/goals';
@@ -40,6 +41,34 @@ describe('the quick form’s choices', () => {
     expect(quickFrom(line('2026-10-01', { seDayDual: 1, actualImc: 0.5 }))).toBeNull();
     expect(quickFrom(line('2026-10-01', { ftd: 1 }))).toBeNull();
     expect(quickFrom(totals('2026-10-01', { seDayDual: 40 }))).toBeNull();
+  });
+});
+
+describe('choices that don’t go together', () => {
+  const student = { licensed: false, pplDate: '' };
+  const licensed = { licensed: true, pplDate: '2025-06-10' };
+
+  it('asks about hood time on a solo flight', () => {
+    expect(choiceDoubts(line('2026-10-01', { seDayPic: 1 }, { solo: true, hood: 30 }), student)).toEqual(['Hood time needs someone beside you keeping watch, so that flight wasn’t solo.']);
+    expect(choiceDoubts(line('2026-10-01', { seDayDual: 1 }, { hood: 30 }), student)).toEqual([]);
+  });
+
+  it('asks where a cross-country landed, and takes a flight back home', () => {
+    expect(choiceDoubts(line('2026-10-01', { seDayDual: 1, xcDayDual: 1 }, { from: 'CYKF', to: '' }), student)).toEqual(['A cross-country with nothing in To: where did you land?']);
+    expect(choiceDoubts(line('2026-10-01', { seDayDual: 1, xcDayDual: 1 }, { from: 'CYKF', to: 'CYKF' }), student)).toEqual([]);
+  });
+
+  it('asks about PIC time that isn’t solo, before a licence', () => {
+    const pic = (date: string) => line(date, { seDayPic: 1 }, { to: 'CYKF' });
+    expect(choiceDoubts(pic('2026-10-01'), student)[0]).toMatch(/^PIC with no licence ticked in Profile\?/);
+    expect(choiceDoubts(pic('2025-01-01'), licensed)[0]).toMatch(/^PIC before your PPL \(June 10, 2025\)\?/);
+    expect(choiceDoubts(pic('2026-10-01'), licensed)).toEqual([]);
+    expect(choiceDoubts(pic('2026-10-01'), { licensed: true, pplDate: '' })).toEqual([]);
+    expect(choiceDoubts(line('2026-10-01', { seDayPic: 1 }, { solo: true }), student)).toEqual([]);
+  });
+
+  it('leaves paper totals alone', () => {
+    expect(choiceDoubts(totals('2026-10-01', { seDayPic: 40, xcDayPic: 5, hood: 3 }), student)).toEqual([]);
   });
 });
 
@@ -151,6 +180,45 @@ describe('logging a flight', () => {
     expect(screen.queryByLabelText('Flight time, in hours')).toBeNull();
   });
 
+  it('asks once about PIC with passengers before a licence, then saves', async () => {
+    seed(usualFlight());
+    render(<App />);
+    const dialog = await open();
+    pick(dialog, 'PIC, with passengers');
+    time('1.0');
+    save(dialog);
+    expect(await within(dialog).findByText(/^PIC with no licence ticked in Profile\?/)).toBeTruthy();
+    expect(loadGuestLogbook().entries).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save anyway' }));
+    await closed();
+    expect(loadGuestLogbook().entries[1]).toMatchObject({ seDayPic: 60, solo: false });
+  });
+
+  it('goes back from the paper columns to the quick form, with what was chosen', async () => {
+    seed(usualFlight());
+    render(<App />);
+    const dialog = await open();
+    pick(dialog, 'Solo');
+    time('1.2');
+    pick(dialog, 'Night');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Paper columns' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Back to the quick form' }));
+    expect((screen.getByLabelText('Flight time, in hours') as HTMLInputElement).value).toBe('1.2');
+    expect((within(dialog).getByLabelText('Solo') as HTMLInputElement).checked).toBe(true);
+    expect((within(dialog).getByLabelText('Night') as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('stays in the columns once they hold what the quick form can’t', async () => {
+    seed(usualFlight());
+    render(<App />);
+    const dialog = await open();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Paper columns' }));
+    expect(within(dialog).getByRole('button', { name: 'Back to the quick form' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Single-engine day Dual'), { target: { value: '1.0' } });
+    fireEvent.change(screen.getByLabelText('Single-engine night Dual'), { target: { value: '0.5' } });
+    expect(within(dialog).queryByRole('button', { name: 'Back to the quick form' })).toBeNull();
+  });
+
   it('asks where a cross-country went', async () => {
     seed(usualFlight());
     render(<App />);
@@ -186,6 +254,23 @@ describe('logging a flight', () => {
     expect(screen.queryByText('That’s 1 h 15 min.')).toBeNull();
   });
 
+  it('opens a flight being changed without the keyboard, and says the change was kept', async () => {
+    seed(usualFlight());
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Logbook/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Edit/ }));
+    const dialog = screen.getByRole('dialog');
+    expect(document.activeElement).not.toBe(screen.getByLabelText('Flight time, in hours'));
+    time('1.5');
+    save(dialog);
+    await closed();
+    expect(loadGuestLogbook().entries[0]).toMatchObject({ seDayDual: 90 });
+    const toast = screen.getByRole('status');
+    expect(toast.textContent).toContain('Changes saved.');
+    fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(loadGuestLogbook().entries[0]).toMatchObject({ seDayDual: 72 }));
+  });
+
   it('deletes at once, and offers the flight back', async () => {
     seed(usualFlight());
     render(<App />);
@@ -193,6 +278,7 @@ describe('logging a flight', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Edit/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete this entry' }));
     await waitFor(() => expect(loadGuestLogbook().entries).toHaveLength(0));
+    expect(screen.getByRole('status').textContent).toContain('Deleted: October 1, 2026 · C172 · C-GABC.');
     fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(loadGuestLogbook().entries).toHaveLength(1));
   });

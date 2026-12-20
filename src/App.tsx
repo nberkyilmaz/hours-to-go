@@ -492,13 +492,15 @@ export function App() {
       if (card) setMoment({ card, text, undo });
       else setToast({ text, undo, progress: true });
     }
+    // A change closes the form with nothing else to show it was kept.
+    if (ok && !isNew && original) setToast({ text: <strong>{t('Changes saved.')}</strong>, undo: () => void lb.saveEntry(original), progress: false });
     return ok;
   };
 
   const deleteEntry = (entry: Entry) => {
     void lb.removeEntry(entry.id);
     setToast({
-      text: <>{t('Deleted the')}{' '}{[entry.date, entry.aircraft, entry.registration].filter(Boolean).join(' ')}{' '}{t('entry.')}</>,
+      text: <>{t('Deleted: {what}.', { what: [dateText(entry.date), entry.aircraft, entry.registration].filter(Boolean).join(' · ') })}</>,
       undo: () => void lb.saveEntry(entry),
       progress: false,
     });
@@ -767,6 +769,7 @@ export function App() {
           layout={draft.layout}
           suggestions={suggestions}
           pplDate={book.profile.held.ppl?.date}
+          licensed={Boolean(book.profile.held.ppl || book.profile.held.cpl || book.profile.held.atpl)}
           onSave={saveEntry}
           onPplDate={(date) => lb.updateProfile((p) => ({ ...p, held: { ...p.held, ppl: { date } } }))}
           onDelete={draft.isNew ? undefined : () => deleteEntry(draft.entry)}

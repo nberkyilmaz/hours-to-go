@@ -477,5 +477,30 @@ export function doubtsAbout(e: Entry, today: string): string[] {
   return doubts;
 }
 
+/** What the form knows of the pilot's licence, for the doubts about PIC time. */
+export interface LicenceKnown {
+  /** A PPL, CPL or ATPL is ticked in Profile. */
+  licensed: boolean;
+  /** The PPL's issue date, when given. */
+  pplDate: string;
+}
+
+/**
+ * Choices that don't go together, asked about once in the form like the doubts above (D81): each is almost always a
+ * slip, and each would count toward the wrong requirement. The CSV's own count of doubts doesn't include these.
+ */
+export function choiceDoubts(e: Entry, known: LicenceKnown): string[] {
+  if (e.forward) return [];
+  const doubts: string[] = [];
+  const d = derive(e);
+  if (e.solo && e.hood > 0) doubts.push(t('Hood time needs someone beside you keeping watch, so that flight wasn’t solo.'));
+  if (e.xcDayDual + e.xcDayPic + e.xcNightDual + e.xcNightPic > 0 && e.to.trim() === '') doubts.push(t('A cross-country with nothing in To: where did you land?'));
+  if (d.pic > 0 && !e.solo) {
+    if (!known.licensed) doubts.push(t('PIC with no licence ticked in Profile? If you were alone, it’s Solo; if you hold one, tick it in Profile.'));
+    else if (known.pplDate && e.date < known.pplDate) doubts.push(t('PIC before your PPL ({date})? If you were alone, it’s Solo.', { date: dateText(known.pplDate) }));
+  }
+  return doubts;
+}
+
 /** A line with FTD time and no flight time: a simulator session. */
 export const isFtdOnly = (e: Entry) => derive(e).total === 0 && e.ftd > 0;

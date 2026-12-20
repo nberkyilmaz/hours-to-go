@@ -1289,6 +1289,25 @@ The same look, at the Logbook and print in French:
 - **The page count right.** Remarks too long for a row print on a sheet of their own, which the count now includes.
   A screen narrower than the page says the preview scrolls sideways.
 
+### D81. The form asks about choices that don't go together, and says a change was kept
+The same look, at logging and changing a flight:
+- **Asked about once, like a flight over 8 hours.** Solo with hood time (hood time needs someone keeping watch, so it
+  wasn't solo); a cross-country with nothing in To; PIC that isn't solo with no licence ticked, or dated before the PPL.
+  Each is nearly always a slip, and each counts toward the wrong requirement. Save asks once, and "Save anyway"
+  keeps it: a round trip home is still a cross-country, and a pilot may not have filled in Profile. They're for the
+  form only; the spreadsheet's count of lines to check stays the long and future ones.
+- **Back to the quick form.** "Paper columns" was one way. While the columns still hold a flight the quick form can
+  show, or no time yet, a link goes back, with the choices read from the columns.
+- **No keyboard on opening a flight to change it**, or one landed with the clock's time: the time is there already,
+  and the keyboard would cover what's to check. A new flight still starts at the time.
+- **A change says it was kept**, with Undo, as a new flight and a deletion do. The deletion's message gives the date
+  in words, not 2026-10-01.
+- **The hours error in the pilot's decimals.** "Hours, like 1.3 or 1:18." was the one error left in English, with a
+  point where French writes a comma.
+
+Turned down:
+- **Blocking Solo with hood time outright.** A pilot logging an old flight as it was written should be able to.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done
