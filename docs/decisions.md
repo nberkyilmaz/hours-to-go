@@ -1308,6 +1308,25 @@ The same look, at logging and changing a flight:
 Turned down:
 - **Blocking Solo with hood time outright.** A pilot logging an old flight as it was written should be able to.
 
+### D82. A student's first minute, and what the Logbook shows them
+The last of the same look's findings:
+- **"I'm just starting" carries to the Logbook.** Its empty page led with the setup from a paper logbook and paper
+  totals, above "Log a flight". For someone who said they're starting, "Log a flight" leads, and the setup is a link
+  underneath for anyone who has paper hours after all.
+- **Solo on top for a student.** The top three were Grand total, PIC and Dual. Until a PPL, CPL or ATPL is held, they're
+  Grand total, Dual and Solo, since the PPL asks for solo time and a student's PIC is all solo; PIC moves to All totals.
+- **One name for instrument time.** The form says Hood and Actual IMC, the list Inst, and the totals said "Actual +
+  hood": it's "Instrument (actual + hood)" now, which the list's Inst shortens.
+- **A search found by a remark says so on a phone.** The phone leaves remarks off a row, so "solo" listed a dual flight
+  with "Pre-solo check" for no reason to see. The remark shows on a row that matched by it.
+- **The password's length in its box.** The hint under it is left off a phone's first screen to keep the choices on it;
+  the box itself says "At least 8 characters" now. Showing the hint once the box had focus was tried and dropped: the
+  page moved as it went, and a tap on "Continue without a profile" could land on nothing.
+- **Share says where the picture went.** Without a share sheet, on a computer, it's saved as a download, and nothing
+  said so. It names the file.
+- **The guest banner says what the profile is for.** It has no button of its own, since Create profile is right
+  above it; it now says a free profile keeps the logbook from being lost.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done

@@ -272,6 +272,15 @@ describe('opening the app', () => {
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
   });
 
+  it('says how long a password must be in its box, where a phone’s first screen has no room for the hint', () => {
+    render(<App />);
+    const box = screen.getByLabelText('Password');
+    expect(box.getAttribute('placeholder')).toBe('At least 8 characters');
+    expect(document.getElementById(box.getAttribute('aria-describedby') ?? '')?.textContent).toBe('At least 8 characters.');
+    fireEvent.click(screen.getByRole('tab', { name: 'Sign in' }));
+    expect(screen.getByLabelText('Password').getAttribute('placeholder')).toBeNull();
+  });
+
   it('wakes the server once the pilot starts on the form', () => {
     render(<App />);
     fireEvent.focusIn(screen.getByLabelText('Email'));

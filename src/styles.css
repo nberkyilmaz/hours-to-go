@@ -1831,6 +1831,12 @@ button.log-row:hover {
   .c-remarks {
     display: none;
   }
+  .c-remarks.is-found {
+    display: block;
+    order: 1;
+    flex-basis: 100%;
+    min-width: 0;
+  }
 }
 
 @media (min-width: 1101px) {

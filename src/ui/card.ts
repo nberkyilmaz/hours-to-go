@@ -96,8 +96,11 @@ export async function drawCard(facts: CardFacts): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No picture.'))), 'image/png'));
 }
 
-/** Through the phone's share sheet where there is one, or else as a download. */
-export async function shareCard(facts: CardFacts): Promise<void> {
+/**
+ * Through the phone's share sheet where there is one, or else as a download. A download shows nothing on the page, so
+ * its file name comes back to be said; shared, it's null.
+ */
+export async function shareCard(facts: CardFacts): Promise<string | null> {
   const blob = await drawCard(facts);
   const name = `hours-to-go-${today()}.png`;
   const file = new File([blob], name, { type: 'image/png' });
@@ -108,7 +111,8 @@ export async function shareCard(facts: CardFacts): Promise<void> {
       // Closing the share sheet isn't a failure.
       if (!(err instanceof DOMException && err.name === 'AbortError')) throw err;
     }
-    return;
+    return null;
   }
   saveFile(blob, name);
+  return name;
 }

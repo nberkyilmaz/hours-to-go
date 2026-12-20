@@ -1263,13 +1263,25 @@ the columns with Solo and Night kept, no way back once the columns hold two kind
 with "Changes saved." and Undo, the deletion's date in words). Edge at 390 px: two doubts on their own lines over
 "Save anyway"; "Back to the quick form" under the route in the columns.
 
+## Phase 65: a student's first minute (2026-12-20)
+
+The last of the second fresh look's findings (D82): after "I'm just starting" the empty Logbook still led with the
+paper logbook; a student's top totals had PIC and no solo; instrument time had three names; a search matched remarks a
+phone doesn't show; the password's length was hidden on a phone's welcome; Share saved a file on a computer without a
+word; the guest banner didn't say what a profile was for.
+
+**Checked.** 5 tests (the remark marked when it's what matched, solo on top for a student and PIC with a licence, the
+empty Logbook for someone starting, the password's length in its box on New profile only, the file named after a
+save). Edge at 390 px: the welcome with the placeholder and nothing moved; the empty Logbook with Log a flight first;
+a search for solo showing "Solo circuits" under its row.
+
 ## Where things stand
 
-- 560 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 565 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
-  finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
-  notices 12, the quick form 25, Progress 15, the logbook 9, first run and trust 20, signed in 6,
-  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 14, the instructor link 20, the setup 9, Profile 7, French 31, the what-if slider 12, the flight clock 20, the route 10, cards to share 16, the server's defences 14), and the API tests per
+  finish date, next flight, expiry, password reset, confirm links and feedback 29, the form and
+  notices 12, the quick form 25, Progress 15, the logbook 12, first run and trust 20, signed in 6,
+  offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 14, the instructor link 20, the setup 9, Profile 7, French 31, the what-if slider 12, the flight clock 20, the route 10, cards to share 17, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.
 - Live at <https://nberkyilmaz.com/hours-to-go/>, API at `https://hours-to-go-api.nberkyilmaz.com`.

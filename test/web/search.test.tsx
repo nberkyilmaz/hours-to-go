@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
 import { byMonth, matches, shortDate } from '../../src/model/search';
-import { emptyLogbook, rememberWelcomed, saveGuestLogbook } from '../../src/model/store';
-import { line } from './fixtures';
+import { emptyLogbook, rememberWelcomed, saveGuestLogbook, snooze } from '../../src/model/store';
+import { line, profile } from './fixtures';
 
 const flight = line('2026-11-08', { seDayDual: 1.3, xcDayDual: 1.3 }, { aircraft: 'C172', registration: 'C-GABC', from: 'CYKF', to: 'CYSN', remarks: 'Crosswind landings' });
 const solo = line('2026-10-02', { seNightPic: 1 }, { aircraft: 'PA-28', solo: true });
@@ -114,5 +114,40 @@ describe('the Logbook screen', () => {
     fireEvent.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Solo' }));
     expect(rows(list)).toBe(1);
     expect(list.textContent).toContain('PA-28');
+  });
+
+  it('marks the remark that a search found, for a phone that otherwise hides it', async () => {
+    const list = await open([...many(), line('2026-09-02', { seDayDual: 1 }, { remarks: 'Pre-solo check' })]);
+    fireEvent.change(screen.getByLabelText('Search your logbook'), { target: { value: 'solo' } });
+    expect(list.querySelector('.c-remarks.is-found')?.textContent).toBe('Pre-solo check');
+    fireEvent.change(screen.getByLabelText('Search your logbook'), { target: { value: 'pa-28' } });
+    expect(list.querySelector('.c-remarks.is-found')).toBeNull();
+  });
+
+  const tiles = (selector: string) => [...document.querySelectorAll(`${selector} dt`)].map((dt) => dt.textContent);
+
+  it('puts solo time on top for a student, and PIC once there’s a licence', async () => {
+    await open([flight, solo]);
+    expect(tiles('.tiles-main')).toEqual(['Grand total', 'Dual', 'Solo']);
+    expect(tiles('.tiles-more')).toContain('PIC');
+    cleanup();
+    saveGuestLogbook({ ...emptyLogbook(), entries: [flight, solo], profile: profile({ held: { ppl: { date: '2025-06-10' } } }) });
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Logbook/ }));
+    expect(tiles('.tiles-main')).toEqual(['Grand total', 'PIC', 'Dual']);
+    expect(tiles('.tiles-more')).toContain('Solo');
+    expect(tiles('.tiles-more')).toContain('Instrument (actual + hood)');
+  });
+
+  it('starts someone just starting at their first flight, not at a paper logbook', async () => {
+    snooze('first-step');
+    saveGuestLogbook(emptyLogbook());
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Logbook/ }));
+    const empty = screen.getByRole('heading', { name: 'No flights logged yet' }).closest('section')!;
+    expect(within(empty).getByRole('button', { name: 'Log a flight' }).className).toContain('primary');
+    expect(screen.queryByRole('button', { name: 'Add paper logbook totals' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Hours on paper already? Set up from your paper logbook' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Which licences and ratings do you hold?' })).toBeTruthy();
   });
 });
