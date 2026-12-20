@@ -1138,6 +1138,28 @@ What was left from the owner's own logbook (D70) and small enough to do together
 - **A test reads every sentence the app says and looks for its French.** A missing one shows in English, which nobody
   working in English would see. None were missing.
 
+### D72. When Transport Canada turns the nightly check away
+From 2026-12-15 the check of Standard 421 (D42) failed every night, and GitHub emailed each time. Transport Canada had
+put its site behind Cloudflare's "Security Check": any script gets a 403 with `cf-mitigated: challenge`, whatever it
+calls itself and wherever it runs, the owner's own computer included, while a person in a browser still gets the page. The
+Internet Archive has kept no copy since 2026-12-08 either.
+
+- **That answer, and only that one, isn't a failure.** The run writes a note and passes, and the note becomes one issue,
+  "The nightly check is turned away from Standard 421", opened once and not touched again: one email, not one a night.
+  The first night the page reads again, the run closes it and compares as before. Any other answer (a 404, a 500, no
+  network, a page whose sections have gone) still fails the run, as D42 says.
+- **The check by hand.** The issue says how: look at "Date modified" at the bottom of the page, and if it is later
+  than the copy kept here, save the page from the browser and run `npm run standard:check -- --file <saved file>`. The
+  same option works with `standard:update`.
+- **No asking again.** The three tries, 20 seconds apart, are for a network that fails; the bot check gives the same
+  answer every time.
+
+Turned down:
+- **Getting past the bot check** with a browser driven by a script, or by passing as one. The site has said it doesn't
+  want scripts; a person reading it every month or two is enough for a standard amended a few times a year.
+- **Failing once a week instead of every night.** Fewer emails, still none of them saying what to do.
+- **Reading the Internet Archive's copy.** It has no copy since 2026-12-08.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done
@@ -1160,7 +1182,7 @@ copy kept here, `scripts/standard-421.json`. It costs nothing and doesn't touch 
   not every night. It stays until someone reads the change, fixes `goals.ts` if it needs it, and
   runs `npm run standard:update` in a pull request.
 - **A page it can't read fails the run**, which GitHub also emails, so a broken watcher doesn't look
-  like a quiet standard. The same goes for a cited section that has gone: renumbered, or the page's
+  like a quiet standard. Transport Canada's own bot check is the exception, since 2026-12 (D72). The same goes for a cited section that has gone: renumbered, or the page's
   layout changed.
 - **A test holds every citation in the app against the stored copy**, down to the paragraph, so a
   mistyped or stale citation fails CI. All 74 passed the first time it ran.

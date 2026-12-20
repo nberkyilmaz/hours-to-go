@@ -75,7 +75,8 @@ The D-numbers point to the decisions in [docs/decisions.md](docs/decisions.md) t
   on (D53).
 - It opens and logs with no signal, and saves when the connection comes back (D41).
 - Every night a check compares the parts of Standard 421 the app cites with Transport Canada's page,
-  and opens an issue if one has changed (D42).
+  and opens an issue if one has changed (D42). While the site turns scripts away, it says so once
+  and the check is done by hand from a saved copy (D72).
 
 **A first visit** opens on a welcome that shows what the app does and recommends a free profile.
 Going on without one is a tap (D27, D49).
@@ -222,7 +223,8 @@ on every push.
   changes go to localStorage.
 - `src/sw.js`: the service worker that keeps the app on the device, so it opens with no connection.
 - `scripts/standard.ts`: every night, compares the sections of Standard 421 the app cites with Transport
-  Canada's page, and opens an issue if one has changed (D42). `npm run standard:check` does it by hand.
+  Canada's page, and opens an issue if one has changed (D42). `npm run standard:check` does it by hand,
+  and `npm run standard:check -- --file <page saved from a browser>` when the site turns scripts away (D72).
 - `server/`: Fastify API, scrypt password hashes, HttpOnly session cookies (90 days from the last
   visit), Postgres (PGlite on a laptop and in tests).
 

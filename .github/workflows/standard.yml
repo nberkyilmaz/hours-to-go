@@ -1,7 +1,8 @@
 # Every night: compare Transport Canada's Standard 421 with the copy this app was last checked
 # against, and open an issue when a section the app cites has changed (D42). GitHub emails the
 # repository's owner about a new issue, and about a failed run: a page that can't be read fails
-# rather than looking like a quiet night.
+# rather than looking like a quiet night. Transport Canada's own bot check is the exception (D72):
+# one issue that says how to check by hand, closed by the first night the page reads again.
 
 name: Standard 421
 
@@ -29,9 +30,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22.x'
           cache: npm
@@ -39,7 +40,11 @@ jobs:
       - run: npm ci
 
       - name: Compare with Transport Canada's page
-        run: npm run -s standard:check -- --report report.md
+        run: npm run -s standard:check -- --report report.md --blocked blocked.md
+
+      - name: Say the page couldn't be read
+        if: hashFiles('blocked.md') != ''
+        run: echo "::warning::Transport Canada's site answered with its Security Check, so nothing was compared (D72)."
 
       # One issue, not one a night: it is updated only when the page has changed again.
       - name: Say so in an issue
@@ -57,4 +62,20 @@ jobs:
           elif ! gh issue view "$number" --json body --jq .body | grep -q "$stamp"; then
             gh issue edit "$number" --body-file report.md
             gh issue comment "$number" --body 'The page has changed again. The description above is up to date.'
+          fi
+
+      # Not a failed run every night while Transport Canada turns scripts away: one issue, not
+      # touched again, and closed the first night the page can be read.
+      - name: Say once that the check is turned away
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title='The nightly check is turned away from Standard 421'
+          number=$(gh issue list --state open --limit 100 --json number,title --jq "map(select(.title == \"$title\"))[0].number // empty")
+          if [ -f blocked.md ]; then
+            [ -n "$number" ] || gh issue create --title "$title" --body-file blocked.md
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment 'The page could be read again tonight, and was compared as before.'
           fi
