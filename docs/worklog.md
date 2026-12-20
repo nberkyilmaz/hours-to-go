@@ -1251,12 +1251,24 @@ printed as "CY…", and the page count left out the sheet of long remarks. Solo 
 count with and without the remarks sheet). Edge: the French print header at full size, every heading in its box and
 no cell cut short; CYOO whole; at 390 px the note that the preview scrolls sideways.
 
+## Phase 64: choices that don't go together, and the way back (2026-12-20)
+
+The same fresh look's findings on the form (D81): the quick form took Solo with hood time, a cross-country going
+nowhere, and PIC before any licence without a word; the paper columns were one way; changing a flight brought the
+keyboard up over it and closed with no word that the change was kept. Found on the way: the form's hours error was
+still English, and the deletion message gave the date as 2026-10-01.
+
+**Checked.** 8 tests (each doubt and what it leaves alone, paper totals left alone, asked once then saved, back from
+the columns with Solo and Night kept, no way back once the columns hold two kinds of time, no keyboard on a change
+with "Changes saved." and Undo, the deletion's date in words). Edge at 390 px: two doubts on their own lines over
+"Save anyway"; "Back to the quick form" under the route in the columns.
+
 ## Where things stand
 
-- 552 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 560 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
-  notices 12, the quick form 17, Progress 15, the logbook 9, first run and trust 20, signed in 6,
+  notices 12, the quick form 25, Progress 15, the logbook 9, first run and trust 20, signed in 6,
   offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 14, the instructor link 20, the setup 9, Profile 7, French 31, the what-if slider 12, the flight clock 20, the route 10, cards to share 16, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.

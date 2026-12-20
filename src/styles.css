@@ -3100,6 +3100,11 @@ html:has(dialog.sheet-backdrop[open]) {
   color: var(--danger);
 }
 
+/* Each thing asked about on a line of its own. */
+.form-message.is-doubt {
+  white-space: pre-line;
+}
+
 .sheet {
   display: flex;
   flex-direction: column;
