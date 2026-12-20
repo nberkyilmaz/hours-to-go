@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
     "test": "vitest run",
     "standard:check": "tsx scripts/check-standard.ts",
-    "standard:update": "tsx scripts/check-standard.ts --update"
+    "standard:update": "tsx scripts/check-standard.ts --update",
+    "ui:check": "tsx scripts/ui-check.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.10",
@@ -37,7 +38,9 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "axe-core": "^4.14.1",
     "jsdom": "^25.0.1",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.7.2",
     "vite": "^6.4.5",
     "vitest": "^5.0.5"

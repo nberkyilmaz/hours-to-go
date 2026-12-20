@@ -205,6 +205,14 @@ The API tests run on PGlite. With `TEST_DATABASE_URL` set to a Postgres server t
 too, on tables they drop first, so never point it at a database you want to keep. CI does this
 on every push.
 
+The built app is also opened in a real browser, where every screen has to fit a 320 px phone and pass an
+accessibility check (axe, WCAG 2.1 AA), in English and French (D84). CI does it on every push; by hand:
+
+```sh
+npx vite build && npx vite preview --port 4173 &
+npm run ui:check -- http://127.0.0.1:4173/   # Chrome or Edge where they usually are, or CHROME_PATH
+```
+
 ## How it is put together
 
 - `src/rules/goals.ts`: every requirement, with its citation. This is the file to check against the standard.

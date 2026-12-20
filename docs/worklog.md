@@ -1289,6 +1289,15 @@ starting), and the rows' and route's names in the tests changed to what they sho
 and dark, English and French. Edge at 320 px: no screen wider than the phone. Print at letter and A4: no cell clipped,
 C-FWXY, PA-28-161 and CYWG whole.
 
+## Phase 67: every screen checked in a real browser (2026-12-20)
+
+`npm run ui:check` and a CI job (D84) keep D83's results from slipping back: every screen of two made-up pilots, a new
+one's setup and the printout, at 320, 390 and 1280 px, in both languages, must fit the phone and pass axe's WCAG 2.1 AA
+rules. playwright-core and axe-core are new dev dependencies, used by nothing the pilots load.
+
+**Checked.** Run against the code before D83 it reports 74 problems, all of D83's, screen by screen, and the tap a
+320 px page blocked; against today's it passes, in about 75 seconds here. `npm audit` clean.
+
 ## Where things stand
 
 - 568 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
@@ -1297,7 +1306,8 @@ C-FWXY, PA-28-161 and CYWG whole.
   notices 12, the quick form 25, Progress 15, the logbook 13, first run and trust 20, signed in 6,
   offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 14, the instructor link 20, the setup 9, Profile 7, French 31, the what-if slider 12, the flight clock 22, the route 10, cards to share 17, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
-- Typecheck clean on both configs; `npm audit` clean.
+- Typecheck clean on both configs; `npm audit` clean. Every screen fits a 320 px phone and passes axe's WCAG 2.1 AA
+  rules in a real browser, in both languages (`npm run ui:check`, in CI).
 - Live at <https://nberkyilmaz.com/hours-to-go/>, API at `https://hours-to-go-api.nberkyilmaz.com`.
 - Password reset, feedback and error alerts live. Reminders send once `REMINDERS_KEY` is set on the server
   (`hours-to-go-secrets`) and in GitHub ([deploy.md](deploy.md) step 10). Backups are made on the server every

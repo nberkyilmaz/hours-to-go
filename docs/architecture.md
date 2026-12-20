@@ -76,6 +76,7 @@ hours-to-go/
 ├── scripts/
 │   ├── standard.ts             reads Standard 421's page, compares it with the copy, writes the alert (D42)
 │   ├── check-standard.ts       npm run standard:check and standard:update
+│   ├── ui-check.ts             npm run ui:check: every screen in a real browser, fit and accessibility (D84)
 │   └── standard-421.json       the sections the app cites, as last checked
 ├── server/
 │   ├── main.ts                 reads env, picks the database, starts Fastify
