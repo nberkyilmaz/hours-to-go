@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../api';
 import { readCsv, type CsvRead } from '../model/csv';
 import type { Entry } from '../model/entry';
@@ -11,13 +11,28 @@ import { exportLogbook, exportSpreadsheet } from './export';
 import { ImportCsv } from './ImportCsv';
 import { MedicalFields } from './Medical';
 import { PRIVACY_URL, STANDARD_CURRENT, STANDARD_URL } from './links';
+import { RatesSheet } from './Cost';
 import { LanguageSwitch } from './Language';
 import { ShareSection } from './Share';
 import { useSlow, useWake } from './useSlow';
-import { t } from '../i18n';
+import { lang, t } from '../i18n';
 
-export function ProfileView({ lb, onSetup }: { lb: LogbookState; onSetup: () => void }) {
+/** A part of Profile a link elsewhere opens it at (D77). */
+export type ProfilePart = 'held';
+
+export function ProfileView({ lb, onSetup, at = null }: { lb: LogbookState; onSetup: () => void; at?: ProfilePart | null }) {
   const { book, mode } = lb;
+  const held = useRef<HTMLHeadingElement>(null);
+  // "Change this in Profile" is about the licences, which a guest has below the sign-up form. After the app's own
+  // scroll to the top of a tab, so a frame later.
+  useEffect(() => {
+    if (at !== 'held') return;
+    const frame = requestAnimationFrame(() => {
+      held.current?.scrollIntoView?.({ block: 'start' });
+      held.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [at]);
   const account = (
         <section className="card pad" aria-labelledby="account-title">
           <h2 id="account-title">{t('Your profile')}</h2>
@@ -35,7 +50,9 @@ export function ProfileView({ lb, onSetup }: { lb: LogbookState; onSetup: () => 
   );
   const pilot = (
         <section className="card pad" aria-labelledby="held-title">
-          <h2 id="held-title">{t('Licences and ratings you hold')}</h2>
+          <h2 id="held-title" ref={held} tabIndex={-1}>
+            {t('Licences and ratings you hold')}
+          </h2>
           <p className="muted">
             {t('Tick what you already have. Your PPL date matters: CPL training only counts from that day.')}{' '}
             <button type="button" className="link" onClick={onSetup}>
@@ -43,7 +60,8 @@ export function ProfileView({ lb, onSetup }: { lb: LogbookState; onSetup: () => 
             </button>
           </p>
           <HeldList profile={book.profile} updateProfile={lb.updateProfile} />
-          <MedicalFields label={t('Medical certificate')} profile={book.profile} updateProfile={lb.updateProfile} />
+          <h3 className="profile-sub">{t('Medical certificate')}</h3>
+          <MedicalFields label={t('Category')} profile={book.profile} updateProfile={lb.updateProfile} />
         </section>
   );
   return (
@@ -65,6 +83,8 @@ export function ProfileView({ lb, onSetup }: { lb: LogbookState; onSetup: () => 
         )}
       </div>
       <div className="stack">
+        <Settings lb={lb} />
+
         {mode.kind === 'account' && <ShareSection />}
 
         <DataSection lb={lb} />
@@ -80,11 +100,41 @@ export function ProfileView({ lb, onSetup }: { lb: LogbookState; onSetup: () => 
             {t('(text current to')}{' '}{STANDARD_CURRENT}{t(', checked against Transport Canada’s page every night). This app is a study and planning aid, not an official record: your certified personal log and Transport Canada decide what counts. Check anything that matters with your flight training unit.')}
           </p>
           <p>
-            <a href={PRIVACY_URL}>{t('Privacy and terms')}</a> · <LanguageSwitch />
+            <a href={PRIVACY_URL}>{t('Privacy and terms')}</a>
           </p>
         </section>
       </div>
     </div>
+  );
+}
+
+/** What the app does for this pilot rather than what they've flown: one home for it (D77). */
+function Settings({ lb }: { lb: LogbookState }) {
+  const [rates, setRates] = useState(false);
+  const own = lb.book.profile.rates !== null;
+  return (
+    <section className="card pad" aria-labelledby="settings-title">
+      <h2 id="settings-title">{t('Settings')}</h2>
+      <dl className="settings">
+        <div>
+          <dt>{t('Language')}</dt>
+          <dd>
+            <span>{lang() === 'fr' ? 'Français' : 'English'}</span>
+            <LanguageSwitch reopen="profile" />
+          </dd>
+        </div>
+        <div>
+          <dt>{t('Prices on Progress')}</dt>
+          <dd>
+            <span>{own ? t('Your school’s rates') : t('Sample rates')}</span>
+            <button type="button" className="link" onClick={() => setRates(true)}>
+              {own ? t('Change the rates') : t('Enter your school’s rates')}
+            </button>
+          </dd>
+        </div>
+      </dl>
+      {rates && <RatesSheet profile={lb.book.profile} updateProfile={lb.updateProfile} onClose={() => setRates(false)} />}
+    </section>
   );
 }
 
@@ -294,6 +344,9 @@ function DataSection({ lb }: { lb: LogbookState }) {
         <button type="button" className="btn" onClick={() => file.current?.click()}>
           {t('Import a file')}
         </button>
+        <a className="btn" href="#print">
+          {t('Print or save as PDF')}
+        </a>
         <input
           ref={file}
           type="file"

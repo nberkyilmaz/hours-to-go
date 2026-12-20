@@ -356,8 +356,8 @@ delete all its email and reset links.
   "Every column, laid out like your paper logbook"; "By aircraft type"; the entry list. Entries open
   the form in the layout they were made with.
 - **Profile**: create profile / sign in (or signed-in status, sign out, delete with password);
-  licences and ratings held with issue dates; medical; export, import (merge), erase this device's
-  guest log; the "not an official record" notice with the link to Standard 421.
+  licences and ratings held with issue dates; medical, under its own heading; Settings (language, the rates
+  the prices use, D77); export, import (merge), print, erase this device's guest log; the "not an official record" notice with the link to Standard 421.
 
 ## Phone and home screen
 
