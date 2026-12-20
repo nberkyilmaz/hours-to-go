@@ -1,5 +1,5 @@
-# Every day: wake the server, which sleeps on the free plan, and have it send the reminder emails
-# pilots have asked for (D53). It does nothing until the REMINDERS_KEY secret is set. A failed run
+# Every day: have the server send the reminder emails pilots have asked for (D53). It asks for
+# /api/health first, which also wakes the API on a host that sleeps (Render's free plan). It does nothing until the REMINDERS_KEY secret is set. A failed run
 # emails the repository's owner, and so does a run where any reminder couldn't be sent.
 
 name: Reminders

@@ -1127,17 +1127,39 @@ every call to `t` in `src` and looks each sentence up. None of the 600 or so was
 1280 px, in both languages, with a made-up CPL student's paper totals: the list that began 2,800 px down is one tap away
 and lands under the bar at the top, and on a computer, where the list is beside the plan, the link isn't there.
 
+## Phase 54: the nightly emails (2026-12-20)
+
+The owner asked about the emails saying a pipeline failed. Only one run had been failing: the check of Standard 421,
+every night since 2026-12-15, because Transport Canada's site now answers scripts with Cloudflare's "Security Check"
+(D72). Everything else was green: the Reminders run (which does nothing until its key is set), the backups and their
+daily restore, CI and the Pages deploy. The three CI failures on 2026-12-04 were the clock test just after midnight,
+fixed the same day.
+
+- **The bot check** opens one issue that says how to check by hand, and closes it when the page reads again. A copy
+  saved from a browser can be checked with `--file`.
+- **`npm audit fix`**: five advisories had come out since 2026-12-04 (Vite's dev server, ws in jsdom, glob, minimatch,
+  semver). Patch and minor versions only.
+- **The actions** GitHub warned run on Node 20 moved to their current versions: checkout and setup-node 7,
+  configure-pages 6, upload-pages-artifact 5, deploy-pages 5. The page has no hidden files, which
+  upload-pages-artifact leaves out since version 4.
+- **Docs**: reminder emails are switched on with `hours-to-go-secrets` on the server, no longer Render.
+
+**Checked.** 518 tests (2 new), typecheck, a build of the page. The check by hand against the live site (turned away,
+says what to do), as the nightly run (passes, writes the note), and with `--file` on a page built from the stored copy
+(no change), and on one with a line changed (the change, and the requirements resting on it).
+
 ## Where things stand
 
-- 516 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
-  21, offline changes 5, server API 42, the standard's watcher 8, first visit, guest, cost to go,
+- 518 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+  21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
   notices 12, the quick form 17, Progress 13, the logbook 9, first run and trust 18, signed in 6,
   offline on the screen 9, log again and the cost a month 6, current to fly 25, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.
 - Live at <https://nberkyilmaz.com/hours-to-go/>, API at `https://hours-to-go-api.nberkyilmaz.com`.
-- Password reset, feedback and error alerts live. Reminders send once
-  `REMINDERS_KEY` is set in Render and GitHub. Backups
-  run once the private repository exists and has its `DATABASE_URL` secret.
+- Password reset, feedback and error alerts live. Reminders send once `REMINDERS_KEY` is set on the server
+  (`hours-to-go-secrets`) and in GitHub ([deploy.md](deploy.md) step 10). Backups are made on the server every
+  night and pushed to the private `hours-to-go-backups`, where a daily run restores the newest to prove it.
+- The check of Standard 421 runs by hand while Transport Canada's site turns scripts away (D72).
 - What comes next, in order, is the plan in [roadmap.md](roadmap.md).

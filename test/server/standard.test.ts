@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { citations, citedOnly, compare, missing, parseCite, readStandard, report, type Standard } from '../../scripts/standard';
+import { blockedNote, citations, citedOnly, compare, isBotCheck, missing, parseCite, readStandard, report, type Standard } from '../../scripts/standard';
 
 const page = (hours: number) => `<html><main>
 <h2>Division VI</h2>
@@ -98,5 +98,23 @@ describe('a change', () => {
 
   it('fails loudly when a section has gone, rather than looking like no change', () => {
     expect(() => compare(before, { ...now, sections: {} })).toThrow(/Section 421.26 is no longer on the page/);
+  });
+});
+
+describe('Transport Canada’s bot check', () => {
+  it('is told apart from a page that is really missing or refused', () => {
+    expect(isBotCheck(403, new Headers({ 'cf-mitigated': 'challenge', server: 'cloudflare' }))).toBe(true);
+    expect(isBotCheck(403, new Headers({ server: 'cloudflare' }))).toBe(false);
+    expect(isBotCheck(404, new Headers())).toBe(false);
+    expect(isBotCheck(503, new Headers({ 'cf-mitigated': 'challenge' }))).toBe(false);
+  });
+
+  it('says once how to check by hand, from the date of the copy kept here', () => {
+    const note = blockedNote('https://tc.example/421', '2026-08-20');
+    expect(note).toContain('[the page](https://tc.example/421)');
+    expect(note).toContain('If it still says 2026-08-20');
+    expect(note).toContain('npm run standard:check -- --file <the saved file>');
+    expect(note).toContain('closes this issue itself');
+    expect(blockedNote('https://tc.example/421', null)).not.toContain('If it still says');
   });
 });

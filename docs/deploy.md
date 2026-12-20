@@ -176,6 +176,11 @@ Notifications must send "Watching" to email, which is the default for your own r
 try it, **Actions → Standard 421 → Run workflow**. GitHub pauses it after 60 days with no
 activity in the repository, and emails when it does; **Enable** on the same page starts it again.
 
+Since 2026-12-15 Transport Canada's site answers scripts with a "Security Check" instead of the
+page. The check then opens one issue, "The nightly check is turned away from Standard 421", which
+says how to check by hand, and passes; it closes the issue itself the first night the page reads
+again (D72).
+
 ### 10. Reminder emails
 
 Until this is done, the switch on the Profile tab says reminders "aren't available yet", and the
@@ -183,7 +188,9 @@ daily workflow does nothing.
 
 1. Make a key, in any terminal, and keep it to the next two steps:
    `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
-2. Render → `hours-to-go-api` → **Environment**: add `REMINDERS_KEY` with that value, and save.
+2. On the server, as root: `hours-to-go-secrets`. Press Enter at the Resend key to keep it, and paste
+   the new key at `REMINDERS_KEY`. It restarts the API with it. (On Render instead: `hours-to-go-api`
+   → **Environment**, add `REMINDERS_KEY`, save.)
 3. GitHub → this repository → **Settings → Secrets and variables → Actions → New repository
    secret**, name `REMINDERS_KEY`, the same value.
 4. **Actions → Reminders → Run workflow.** It should go green, and its log ends with how many

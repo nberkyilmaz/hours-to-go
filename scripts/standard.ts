@@ -166,6 +166,29 @@ export function compare(before: Standard, now: Standard): Change[] {
 
 const label = (c: Change) => (c.part === 'intro' ? c.section : `${c.section}(${c.part})`);
 
+/**
+ * Transport Canada's site has answered every script with Cloudflare's "Security Check" since
+ * 2026-12-15, whoever it says it is, while a person in a browser still gets the page (D72).
+ */
+export function isBotCheck(status: number, headers: Headers): boolean {
+  return status === 403 && headers.get('cf-mitigated') === 'challenge';
+}
+
+/** The one issue that says so, and how to check by hand until the page can be read again. */
+export function blockedNote(url: string, dateModified: string | null): string {
+  return [
+    'Transport Canada’s site answers the nightly check with a “Security Check” page instead of Standard 421, so nothing could be compared. A person in a browser still gets the page.',
+    '',
+    'This issue is the only alert while it lasts: the nightly run passes, and closes this issue itself the first night the page can be read again.',
+    '',
+    'Until then, check by hand every month or two:',
+    '',
+    `1. Open [the page](${url}) in a browser and look at “Date modified” at the bottom.${dateModified ? ` If it still says ${dateModified}, the date of the copy kept here, the page hasn’t been edited since: stop there.` : ''}`,
+    '2. Otherwise save it: Ctrl+S, “Webpage, HTML only”.',
+    '3. Run `npm run standard:check -- --file <the saved file>`. It says there’s no change, or what changed and what to do about it.',
+  ].join('\n');
+}
+
 /** GitHub refuses an issue longer than 65,536 characters. */
 const MOST = 60_000;
 
