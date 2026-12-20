@@ -1172,13 +1172,24 @@ and Profile, the last step and Log a flight from it), and the first-run tests re
 the step's buttons, now hidden in the setup; the masthead's Create profile changed tab under the setup without leaving
 it, now it leaves.
 
+## Phase 57: Current to fly in one line (2026-12-20)
+
+From a fresh look at Progress as the owner sees it (D75). Current to fly was open above the goal for anyone short of
+landings to carry passengers, and asked about passengers at night without a night rating. It now stays one line unless
+something stops the pilot flying, says "yes, not yet with passengers" when that's all, and keeps the passenger rows
+under their own heading. Progress for a CPL student with totals split at the PPL went from 5,039 px to 4,051 px on a
+phone, with the goal's ring on the first screen.
+
+**Checked.** Tests for the status (to fly and passengers apart, the night row only with a night rating) and the card
+folded with the line saying why; the night tests given a night rating. Edge at 390 px, Progress and the setup's last step.
+
 ## Where things stand
 
-- 531 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 532 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
   notices 12, the quick form 17, Progress 13, the logbook 9, first run and trust 18, signed in 6,
-  offline on the screen 9, log again and the cost a month 6, current to fly 25, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, the setup 8, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
+  offline on the screen 9, log again and the cost a month 6, current to fly 26, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, the setup 8, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.
 - Live at <https://nberkyilmaz.com/hours-to-go/>, API at `https://hours-to-go-api.nberkyilmaz.com`.

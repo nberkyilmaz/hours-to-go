@@ -27,6 +27,13 @@ export interface CurrencyItem {
   landings?: boolean;
   /** About the medical, which can be set here. */
   medical?: boolean;
+  /** Only for carrying passengers: without it the pilot can still fly (D75). */
+  passengers?: boolean;
+}
+
+/** What stops the pilot flying, and whether they can't carry passengers yet: the card's one line says these (D75). */
+export function currencyStatus(items: readonly CurrencyItem[]): { toFly: number; passengers: boolean } {
+  return { toFly: items.filter((i) => !i.current && !i.passengers).length, passengers: items.some((i) => !i.current && i.passengers) };
 }
 
 const LANDINGS = 5;
@@ -185,11 +192,12 @@ export function currencyOf(entries: readonly Entry[], profile: Profile, today: s
   const single = dated.filter((d) => !d.multi);
   const multi = dated.filter((d) => d.multi);
   const fromPaper = lastTotals(entries) !== null;
-  // Without a night rating or any night flying, the night row would only be an alarm about nothing.
-  const atNight = (['night', 'cpl', 'atpl'] as const).some((id) => profile.held[id] !== undefined) || entries.some((e) => e.nightLandings > 0 || derive(e).night > 0);
+  // Flying at night as pilot-in-command needs a night rating to begin with: without one, night dual from training would
+  // only make it an alarm about something the pilot can't do yet (D75).
+  const atNight = (['night', 'cpl', 'atpl'] as const).some((id) => profile.held[id] !== undefined);
   const passengers = (suffix: string, name: string, of: readonly Dated[]) => {
-    items.push({ ...recent(`passengers-day${suffix}`, t('Passengers by day{class}: 5 takeoffs and landings in 6 months', { class: name }), '401.05(2)(b)', of, LANDINGS, (d) => d.day + d.night, today), landings: fromPaper });
-    if (atNight) items.push({ ...recent(`passengers-night${suffix}`, t('Passengers at night{class}: 5 night takeoffs and landings in 6 months', { class: name }), '401.05(2)(b)', of, LANDINGS, (d) => d.night, today), landings: fromPaper });
+    items.push({ ...recent(`passengers-day${suffix}`, t('Passengers by day{class}: 5 takeoffs and landings in 6 months', { class: name }), '401.05(2)(b)', of, LANDINGS, (d) => d.day + d.night, today), landings: fromPaper, passengers: true });
+    if (atNight) items.push({ ...recent(`passengers-night${suffix}`, t('Passengers at night{class}: 5 night takeoffs and landings in 6 months', { class: name }), '401.05(2)(b)', of, LANDINGS, (d) => d.night, today), landings: fromPaper, passengers: true });
   };
   const anyMulti = profile.held.multi !== undefined || multi.length > 0;
   passengers('', anyMulti ? t(', single-engine') : '', single);

@@ -2595,6 +2595,16 @@ button.log-row:hover {
   gap: 10px;
 }
 
+/* Carrying passengers, apart from what it takes to fly at all (D75). */
+.currency-sub {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .currency .inline-field span {
   white-space: nowrap;
 }
