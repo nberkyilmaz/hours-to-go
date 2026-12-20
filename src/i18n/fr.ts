@@ -487,6 +487,9 @@ const RAW: Record<string, string> = {
   'Type not given': 'Type non indiqué',
   Inst: 'Inst',
   'Ldg D/N': 'Att. J/N',
+  XC: 'VV',
+  'Cross-country as PIC': 'Vol-voyage CdB',
+  'Actual + hood': 'IMC réelles + capuchon',
   'Grand total': 'Total général',
   'Landings day / night': 'Atterrissages jour / nuit',
   'No flights logged yet': 'Aucun vol inscrit pour l’instant',
@@ -539,6 +542,7 @@ const RAW: Record<string, string> = {
   'Name on the pages': 'Nom sur les pages',
   '1 page': '1 page',
   '{n} pages': '{n} pages',
+  'The pages are wider than this screen: scroll sideways to see all the columns.': 'Les pages sont plus larges que cet écran : faites défiler de côté pour voir toutes les colonnes.',
   ', sideways. To get a file, choose “Save as PDF” as the printer. Ask your examiner or school whether they’ll accept a printout.': ', à l’horizontale. Pour obtenir un fichier, choisissez « Enregistrer au format PDF » comme imprimante. Demandez à votre examinateur ou à votre école s’ils acceptent une version imprimée.',
   'Preview of the pages': 'Aperçu des pages',
   'Page {n} of {total}': 'Page {n} sur {total}',
@@ -1051,6 +1055,12 @@ export const GOAL_SHORT_FR: Record<string, string> = {
   'IFR Group 3': 'qualification de vol aux instruments de groupe 3',
   'Class 4': 'qualification d’instructeur de classe 4',
   ATPL: 'licence de pilote de ligne',
+};
+
+/** A printed column is a centimetre wide: the few French headings that don't fit get the paper logbook's short form. */
+export const PRINT_SHORT_FR: Record<string, string> = {
+  Dual: 'DC',
+  Hood: 'Cap.',
 };
 
 export const FR: Record<string, string> = Object.fromEntries(Object.entries(RAW).map(([english, french]) => [english, typography(french)]));

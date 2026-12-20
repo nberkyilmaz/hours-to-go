@@ -1822,7 +1822,7 @@ button.log-row:hover {
     text-align: left;
   }
   .c-figures .num:empty,
-  .c-figures .num[data-label='Ldg D/N'] {
+  .c-figures .num[data-key='ldg'] {
     display: none;
   }
   .c-figures .num::before {
@@ -2217,6 +2217,13 @@ button.log-row:hover {
   padding: 0 16px 24px;
 }
 
+/* A sheet is 279 mm wide, so a screen narrower than that shows part of it. */
+@media (min-width: 1101px) {
+  .print-scroll-hint {
+    display: none;
+  }
+}
+
 /* A sheet of paper whatever the theme: ink on white, and the same size on a phone as in print. */
 .print-page {
   box-sizing: border-box;
@@ -2270,6 +2277,8 @@ button.log-row:hover {
   padding: 1.5pt;
   overflow: visible;
   white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   text-align: center;
   font-weight: 700;
 }
@@ -2310,7 +2319,7 @@ button.log-row:hover {
 }
 
 .print-table .c-place {
-  width: 3.25%;
+  width: 4%;
 }
 
 .print-table .c-num {
@@ -2318,7 +2327,7 @@ button.log-row:hover {
 }
 
 .print-table .c-remarks {
-  width: 13%;
+  width: 11.5%;
 }
 
 .print-notes dl {

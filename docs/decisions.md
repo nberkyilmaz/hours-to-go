@@ -1276,6 +1276,19 @@ From a second fresh look, at the flows the first didn't cover:
 - **The × beside Landed can be undone.** One tap had thrown away the time flown so far; a message says when it was
   cancelled, with Undo.
 
+### D80. The Logbook and the printout in French, and airport codes whole
+The same look, at the Logbook and print in French:
+- **The landings once a row.** On a phone, a row hides the landings beside its times, since it says them under the
+  aircraft. It found them by their English heading, so in French they showed twice. They're marked by what they are.
+- **The Logbook's last English words.** PIC, Co-pilot and XC on a row, and three of the totals, were left in English.
+  Solo time joins the totals: the PPL and the CPL each ask for it, and the paper columns keep it inside PIC.
+- **French headings that fit the printout.** A column is about a centimetre wide; "Double" and "Capuchon" ran into
+  their neighbours. They print as DC and Cap., the short forms of a French paper log, and a heading that's still too
+  long wraps inside its own box.
+- **Airport codes whole.** From and To were cut to "CY…"; they're wider, and the remarks narrower.
+- **The page count right.** Remarks too long for a row print on a sheet of their own, which the count now includes.
+  A screen narrower than the page says the preview scrolls sideways.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done

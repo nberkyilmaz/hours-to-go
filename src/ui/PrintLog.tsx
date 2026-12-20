@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { COLUMN_LABEL, LOG_GROUPS, dateText, formatHours, isTimeColumn, today, type Column, type Entry } from '../model/entry';
 import { printPages, remarksCut, remarksOf, withLongRemarks, type ColumnTotals } from '../model/printlog';
-import { t } from '../i18n';
+import { printHeading, t } from '../i18n';
 
 /** The few headings too wide for a printed column. */
 const SHORT: Partial<Record<Column, string>> = { meDayCopilot: t('Co'), meNightCopilot: t('Co'), actualImc: 'IMC', approaches: t('App') };
@@ -48,6 +48,8 @@ export function PrintLog({ entries, onBack }: Props) {
   const [name, setName] = useState('');
   const pages = useMemo(() => printPages(entries), [entries]);
   const long = useMemo(() => withLongRemarks(entries), [entries]);
+  // Remarks too long for their box print in full on a sheet of their own, which the printer counts too.
+  const sheets = pages.length + (long.length > 0 ? 1 : 0);
   const printed = dateText(today());
 
   // A browser names the PDF after the page's title.
@@ -76,8 +78,9 @@ export function PrintLog({ entries, onBack }: Props) {
           {t('Print or save as PDF')}
         </button>
         <p className="hint">
-          {pages.length === 1 ? t('1 page') : t('{n} pages', { n: pages.length })}{t(', sideways. To get a file, choose “Save as PDF” as the printer. Ask your examiner or school whether they’ll accept a printout.')}
+          {sheets === 1 ? t('1 page') : t('{n} pages', { n: sheets })}{t(', sideways. To get a file, choose “Save as PDF” as the printer. Ask your examiner or school whether they’ll accept a printout.')}
         </p>
+        <p className="hint print-scroll-hint">{t('The pages are wider than this screen: scroll sideways to see all the columns.')}</p>
       </div>
 
       <div className="print-sheets" tabIndex={0} role="group" aria-label={t('Preview of the pages')}>
@@ -118,7 +121,7 @@ export function PrintLog({ entries, onBack }: Props) {
                 </tr>
                 <tr>
                   {COLUMNS.map((c) => (
-                    <th key={c}>{SHORT[c] ?? t(COLUMN_LABEL[c])}</th>
+                    <th key={c}>{SHORT[c] ?? printHeading(COLUMN_LABEL[c])}</th>
                   ))}
                 </tr>
               </thead>

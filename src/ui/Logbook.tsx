@@ -24,10 +24,10 @@ interface Props {
   onSetup: () => void;
 }
 
-type Sums = Record<Column, number> & Pick<Derived, 'total' | 'dual' | 'pic' | 'copilot' | 'night' | 'xcPic' | 'inst'>;
+type Sums = Record<Column, number> & Pick<Derived, 'total' | 'dual' | 'pic' | 'copilot' | 'night' | 'xcPic' | 'inst' | 'solo'>;
 
 function addUp(entries: readonly Entry[]): Sums {
-  const s = { total: 0, dual: 0, pic: 0, copilot: 0, night: 0, xcPic: 0, inst: 0 } as Sums;
+  const s = { total: 0, dual: 0, pic: 0, copilot: 0, night: 0, xcPic: 0, inst: 0, solo: 0 } as Sums;
   for (const c of [...TIME_COLUMNS, ...COUNT_COLUMNS]) s[c] = 0;
   for (const e of entries) {
     const d = derive(e);
@@ -39,6 +39,7 @@ function addUp(entries: readonly Entry[]): Sums {
     s.night += d.night;
     s.xcPic += d.xcPic;
     s.inst += d.inst;
+    s.solo += d.solo;
   }
   return s;
 }
@@ -79,10 +80,10 @@ export function LogbookView({ entries, onNew, onEdit, onSetup }: Props) {
   const listColumns = (
     [
       { key: 'dual', label: t('Dual'), value: (_e, d) => h(d.dual) },
-      { key: 'pic', label: 'PIC', value: (_e, d) => h(d.pic) },
-      { key: 'copilot', label: 'Co-pilot', value: (_e, d) => h(d.copilot) },
+      { key: 'pic', label: t('PIC'), value: (_e, d) => h(d.pic) },
+      { key: 'copilot', label: t('Co-pilot'), value: (_e, d) => h(d.copilot) },
       { key: 'night', label: t('Night'), value: (_e, d) => h(d.night) },
-      { key: 'xc', label: 'XC', value: (_e, d) => h(d.xcDual + d.xcPic) },
+      { key: 'xc', label: t('XC'), value: (_e, d) => h(d.xcDual + d.xcPic) },
       { key: 'inst', label: t('Inst'), value: (_e, d) => h(d.inst) },
       { key: 'ftd', label: 'FTD', value: (e) => h(e.ftd) },
       { key: 'ldg', label: t('Ldg D/N'), value: (e) => (e.dayLandings || e.nightLandings ? `${e.dayLandings}/${e.nightLandings}` : '') },
@@ -104,13 +105,15 @@ export function LogbookView({ entries, onNew, onEdit, onSetup }: Props) {
   );
   const mainTiles: [string, string][] = [
     [t('Grand total'), formatHours(sums.total)],
-    ['PIC', formatHours(sums.pic)],
+    [t('PIC'), formatHours(sums.pic)],
     [t('Dual'), formatHours(sums.dual)],
   ];
   const moreTiles: [string, string][] = [
-    ['PIC cross-country', formatHours(sums.xcPic)],
+    // The PPL and the CPL each ask for solo time, which the paper log keeps inside PIC.
+    [t('Solo'), formatHours(sums.solo)],
+    [t('Cross-country as PIC'), formatHours(sums.xcPic)],
     [t('Night'), formatHours(sums.night)],
-    ['Actual + hood', formatHours(sums.inst)],
+    [t('Actual + hood'), formatHours(sums.inst)],
     ['FTD', formatHours(sums.ftd)],
     [t('Landings day / night'), `${sums.dayLandings} / ${sums.nightLandings}`],
   ];
@@ -271,7 +274,7 @@ export function LogbookView({ entries, onNew, onEdit, onSetup }: Props) {
                         {withRemarks && <span className="c-remarks">{e.remarks}</span>}
                         <span className="c-figures">
                           {listColumns.map((c) => (
-                            <span key={c.key} className="num" data-label={c.label}>
+                            <span key={c.key} className="num" data-key={c.key} data-label={c.label}>
                               {c.value(e, d)}
                             </span>
                           ))}
