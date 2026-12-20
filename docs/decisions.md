@@ -1351,6 +1351,22 @@ A review of D79 to D82 by someone who didn't write them found:
 - **Leaving the setup made a pilot "just starting".** The Logbook now goes by "I'm just starting" itself.
 - **Undo after cancelling the clock could replace a clock started since.** It leaves that one running.
 
+### D84. Every screen checked in a real browser on every push
+The unit tests run the app in jsdom, which has no layout and no CSS, so a page wider than the phone or a button
+hidden from screen readers by a style can't show there; D83 found both had reached pilots. `npm run ui:check`
+(`scripts/ui-check.ts`) opens the built app in Chrome and goes through it as two made-up pilots, a student and a
+licensed one working on the CPL, and a new one through the setup: Progress, the Logbook, a flight opened and a new
+one, Profile, each step of the setup and the printout. Each screen has to be no wider than the phone and pass axe's
+WCAG 2.1 A and AA rules, at 320, 390 and 1280 px, in English and French, and dark on a phone. A tap that can't be made,
+because something covers what's tapped, is a failure too. CI runs it as its own job, beside the tests.
+
+- **Run against the code before D83** it names all of D83's findings, screen by screen.
+- **Made-up pilots, not anyone's logbook.** The repository is public.
+- **axe's best-practice rules aren't required.** They're advice, and some disagree with deliberate choices; D83 ran
+  them once by hand and found nothing they'd add.
+- **Turned down: screenshots compared from push to push.** A changed pixel isn't a problem, and every change to the
+  look would need new pictures approved.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done
