@@ -524,6 +524,11 @@ function Gate({ gate: g }: { gate: GateResult }) {
 function ScopeControl({ result: r, profile, updateProfile, askedAbove, children }: { result: GoalResult; profile: Profile; updateProfile: UpdateProfile; askedAbove: boolean; children?: ReactNode }) {
   const id = r.goal.id;
   const override = profile.trainingStart[id] ?? '';
+  // The CPL counts from the PPL's date, which is in Profile already: a second box with the same date in it read as a
+  // second question (D78). It's a sentence, and a box only for counting from another day.
+  const [editing, setEditing] = useState(false);
+  const fromPpl = r.goal.scope?.from === 'ppl';
+  const start = r.scope?.start ?? '';
   const setStart = (date: string) =>
     updateProfile((p) => {
       const trainingStart = { ...p.trainingStart };
@@ -538,14 +543,34 @@ function ScopeControl({ result: r, profile, updateProfile, askedAbove, children 
       {askedAbove && r.scope?.message && <p className="hint">{t('It’s asked above, under “A few things your hours can’t show”.')}</p>}
       {r.goal.scope?.from === 'ppl' && profile.held.ppl && !profile.held.ppl.date && !askedAbove && <PplDate profile={profile} updateProfile={updateProfile} />}
       {children}
-      <label className="inline-field">
-        <span>{t('Count training from')}</span>
-        <input type="date" value={override || r.scope?.start || ''} onChange={(e) => setStart(e.target.value)} />
-      </label>
-      {override && (
-        <button type="button" className="link" onClick={() => setStart('')}>
-          {t('Use the default')}
-        </button>
+      {!fromPpl || override || editing ? (
+        <>
+          <label className="inline-field">
+            <span>{t('Count training from')}</span>
+            <input type="date" value={override || start} autoFocus={editing && !override} onChange={(e) => setStart(e.target.value)} />
+          </label>
+          {override && (
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                setStart('');
+                setEditing(false);
+              }}
+            >
+              {fromPpl ? t('Count from my PPL') : t('Use the default')}
+            </button>
+          )}
+        </>
+      ) : (
+        start && (
+          <p className="muted">
+            {t('That’s {date}.', { date: dateText(start) })}{' '}
+            <button type="button" className="link" onClick={() => setEditing(true)}>
+              {t('Count from another day')}
+            </button>
+          </p>
+        )
       )}
     </div>
   );

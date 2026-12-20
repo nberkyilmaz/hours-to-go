@@ -1255,6 +1255,13 @@ Turned down:
 - **The sign-up form below the licences for a guest.** A guest who opens Profile from the tab or "Create profile"
   comes to make one; the link about the licences now goes past it.
 
+### D78. The CPL's start day said, not asked again
+Above the CPL's list, "Count training from" had a date box already holding the PPL's date, which the pilot had given
+in Profile or the setup. It read as a second question about the same day. Now it says "That's June 10, 2025", with
+"Count from another day" for a school that counts from a later day; the box opens then, and "Count from my PPL" goes
+back. With no PPL date yet, the PPL's own question is all there is. The instructor rating, which counts from a day only
+the pilot knows, keeps the box.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done

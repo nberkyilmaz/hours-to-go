@@ -1203,12 +1203,20 @@ and 1280 px: the heading came out under the top bar, now below it; switching to 
 development, where React works out the first state twice and the first time had forgotten the tab: it's forgotten
 after the app opens instead.
 
+## Phase 60: the CPL's start day said once (2026-12-20)
+
+The CPL's "Count training from" box, holding the PPL's date the pilot gave elsewhere, is a sentence with a link to
+count from another day (D78).
+
+**Checked.** A test (the sentence, the box opened and focused with the PPL's date in it, another day saved, back to the
+PPL). Edge at 1280 px with the owner-like logbook.
+
 ## Where things stand
 
-- 539 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
+- 540 tests pass (the medical 11, rules 38, cost to go 16, finish date 8, next flight 12, expiry 14, logbook model
   21, offline changes 5, server API 42, the standard's watcher 10, first visit, guest, cost to go,
   finish date, next flight, expiry, password reset, confirm links and feedback 28, the form and
-  notices 12, the quick form 17, Progress 13, the logbook 9, first run and trust 18, signed in 6,
+  notices 12, the quick form 17, Progress 14, the logbook 9, first run and trust 18, signed in 6,
   offline on the screen 9, log again and the cost a month 6, current to fly 27, reminders 21, the spreadsheet 21, the paper log 13, the instructor link 20, the setup 8, Profile 6, French 28, the what-if slider 12, the flight clock 17, the route 10, cards to share 16, the server's defences 14), and the API tests per
   database also run against a Postgres server through `pg` in CI.
 - Typecheck clean on both configs; `npm audit` clean.
