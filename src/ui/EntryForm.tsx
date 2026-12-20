@@ -401,7 +401,6 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
         id="f-solo-ldg"
         className="narrow"
         inputMode="numeric"
-        placeholder="0"
         autoComplete="off"
         value={soloLandings}
         onChange={(e) => setSoloLandings(e.target.value)}
@@ -502,7 +501,7 @@ export function EntryForm({ initial, isNew, layout, suggestions, pplDate, onSave
             id="q-time"
             className="quick-time"
             inputMode="decimal"
-            placeholder={decimal('1.3')}
+            placeholder={t('e.g. {n}', { n: decimal('1.3') })}
             autoComplete="off"
             value={quick.time}
             onChange={(e) => changeQuick({ time: e.target.value })}

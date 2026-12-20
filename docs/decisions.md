@@ -1227,6 +1227,17 @@ night" to a pilot with no night rating, from the night dual of their training: s
 Turned down:
 - **Moving the card below the goal.** Folded it's one line, and for a pilot not training it's the first question.
 
+### D76. Small things a first look trips on
+From the same fresh look at the app on a phone (D75):
+- **The page behind a form stays put.** Scrolling past the end of a form's body scrolled the page under it, so closing
+  the form landed somewhere else. The page doesn't scroll while a form is open, and the form's own scrolling stops at
+  its ends.
+- **Nothing that looks filled in when it isn't.** The flight time's grey "1.3" read as a value already there; it says
+  "e.g. 1.3". The solo night landings showed a grey "0" and then asked for an answer when left as it looked; it's empty.
+- **No empty date box under something already current.** Recurrent training counted from the PPL showed "Last done"
+  with a blank box, read as a question left unanswered. It's a link, "Add a later date", until it's wanted.
+- **Logbook's "More" says what's in it**: FTD session, paper totals, print.
+
 ## Process
 
 ### D22. Check the UI in a real browser, at phone size, before calling it done

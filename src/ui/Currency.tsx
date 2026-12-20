@@ -76,8 +76,11 @@ function CurrencyList({ items, profile, updateProfile, askMedical }: { items: re
       else delete milestones[key];
       return { ...p, milestones };
     });
+  // A date box under something already current reads as a question left blank: it's a link until it's wanted.
+  const [adding, setAdding] = useState<ReadonlySet<string>>(new Set());
   let medicalAsked = !askMedical;
   const row = (i: CurrencyItem) => {
+    const entered = i.dateKey ? profile.milestones[i.dateKey]?.date ?? '' : '';
     const asking = i.medical === true && !i.current && !medicalAsked;
     if (asking) medicalAsked = true;
     return (
@@ -93,12 +96,17 @@ function CurrencyList({ items, profile, updateProfile, askMedical }: { items: re
           {i.note && <p className="note">{i.note}</p>}
           {i.until && <p className="note muted">{i.current ? t('Until {date}', { date: dateText(i.until) }) : t('Ran out on {date}', { date: dateText(i.until) })}</p>}
           {i.from && <p className="note muted">{i.from}</p>}
-          {i.dateKey && (
-            <label className="inline-field">
-              <span>{i.dateLabel ?? t('Last done')}</span>
-              <input type="date" max={today()} value={profile.milestones[i.dateKey]?.date ?? ''} onChange={(e) => setDate(i.dateKey!, e.target.value)} />
-            </label>
-          )}
+          {i.dateKey &&
+            (!i.current || entered || adding.has(i.id) ? (
+              <label className="inline-field">
+                <span>{i.dateLabel ?? t('Last done')}</span>
+                <input type="date" max={today()} value={entered} autoFocus={adding.has(i.id) && !entered} onChange={(e) => setDate(i.dateKey!, e.target.value)} />
+              </label>
+            ) : (
+              <button type="button" className="link currency-add" onClick={() => setAdding((s) => new Set(s).add(i.id))}>
+                {t('Add a later date')}
+              </button>
+            ))}
           {asking && <MedicalFields label={t('Your medical')} profile={profile} updateProfile={updateProfile} />}
         </div>
       </li>
